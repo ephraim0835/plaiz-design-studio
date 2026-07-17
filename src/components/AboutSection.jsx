@@ -36,11 +36,11 @@ const AboutSection = () => {
                             More Than Just A <span className="text-transparent bg-clip-text bg-gradient-to-r from-plaiz to-blue-400">Design Studio</span>
                         </h2>
                         <p className="text-lg text-slate-300 mb-6 leading-relaxed">
-                            I help brands and creators stand out through visual design, specializing in YouTube thumbnails and digital content. Every piece we create is intentional — built to reflect your brand, connect with your audience, and make an impact.
+                            We help brands, businesses, and creators present themselves professionally and stand out through purposeful graphic design. Every piece we create is intentional — built to reflect your identity, connect with your audience, and make a lasting impact.
                         </p>
                         <p className="text-lg text-slate-300 leading-relaxed mb-8">
-                            Whether you're a creator looking for higher engagement, a small business building credibility, or a growing brand
-                            ready to level up — Plaiz Studio is here to make it real.
+                            Whether you're a business building credibility, a creator seeking higher engagement, or a growing brand
+                            ready to level up — Plaiz Studio is here to turn your ideas into visuals that people remember.
                         </p>
 
                         <div className="flex items-center gap-4">

@@ -8,7 +8,7 @@ const About = () => {
             <div className="text-center max-w-4xl mx-auto px-6 mb-16">
                 <h1 className="text-5xl md:text-7xl font-extrabold text-white mb-6">The <span className="text-transparent bg-clip-text bg-gradient-to-r from-plaiz to-blue-400">Studio</span></h1>
                 <p className="text-xl text-slate-300">
-                    I help brands and creators stand out through visual design, specializing in YouTube thumbnails and digital content.
+                    We help brands, businesses, and creators look professional and stand out through purposeful graphic design.
                 </p>
             </div>
 

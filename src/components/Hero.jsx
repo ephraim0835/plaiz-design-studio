@@ -42,7 +42,7 @@ const Hero = () => {
                     transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
                     className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-extrabold tracking-tight text-white mb-8 leading-tight"
                 >
-                    I design high-impact visuals <br className="hidden md:block" />
+                    Purposeful graphic design <br className="hidden md:block" />
                     <span className="text-plaiz">
                         for brands and creators.
                     </span>
@@ -54,7 +54,7 @@ const Hero = () => {
                     transition={{ duration: 0.8, delay: 0.4, ease: "easeOut" }}
                     className="text-xl md:text-2xl text-slate-300 mb-12 max-w-2xl mx-auto leading-relaxed"
                 >
-                    Focused on YouTube thumbnails and digital content design that helps increase attention and engagement.
+                    We help businesses, brands, and creators present themselves professionally, communicate ideas clearly, and stand out in a crowded digital space.
                 </motion.p>
 
                 <motion.div

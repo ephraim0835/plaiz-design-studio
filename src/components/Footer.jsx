@@ -25,7 +25,7 @@ const Footer = () => {
                             PLAIZ STUDIO
                         </Link>
                         <p className="text-slate-400 max-w-sm text-lg leading-relaxed mb-6">
-                            Bold design for brands that mean business. Logos, flyers, packaging, and more.
+                            Purposeful graphic design that helps brands, businesses, and creators present themselves professionally and get noticed.
                         </p>
                         <CTAButton type="whatsapp" text="Hire Me" />
                     </div>
