@@ -128,7 +128,7 @@ const PortfolioGrid = () => {
                 <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-8">
                     <div>
                         <h2 className="text-4xl md:text-5xl font-extrabold text-white mb-4">Our Work</h2>
-                        <p className="text-slate-400 text-lg max-w-lg">Professional graphic design that helps businesses build credibility, ideas communicate clearly, and brands stand out in a crowded digital space.</p>
+                        <p className="text-slate-400 text-lg max-w-lg">A diverse collection of purposeful visual design created for different communication needs. From brand identities and promotional graphics to social media content and YouTube thumbnails.</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
                         {filters.map(filter => (

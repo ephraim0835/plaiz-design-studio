@@ -1,22 +1,32 @@
 import { motion } from 'framer-motion';
-import { Sparkles, Target, Zap } from 'lucide-react';
+import { Palette, Share2, Youtube, Megaphone, Image } from 'lucide-react';
 
 const AboutSection = () => {
     const features = [
         {
-            icon: <Sparkles className="w-8 h-8 text-plaiz" />,
-            title: 'Bold, Purposeful Design',
-            description: 'Every design is crafted to be visually sharp and strategically on-brand — leaving a lasting impression on anyone who sees it.'
+            icon: <Palette className="w-8 h-8 text-plaiz" />,
+            title: 'Brand Identity',
+            description: 'Create a recognizable and professional visual presence.'
         },
         {
-            icon: <Target className="w-8 h-8 text-blue-400" />,
-            title: 'Built Around You',
-            description: 'We take time to understand your vision and audience before a single pixel is placed. Design with purpose, always.'
+            icon: <Share2 className="w-8 h-8 text-blue-400" />,
+            title: 'Social Media Design',
+            description: 'Turn content, ideas, and messages into visuals that capture attention.'
         },
         {
-            icon: <Zap className="w-8 h-8 text-amber-500" />,
-            title: 'Clean, On-Time Delivery',
-            description: 'From brief to final file — smooth process, fast turnaround, and pixel-perfect results. Every time.'
+            icon: <Youtube className="w-8 h-8 text-red-500" />,
+            title: 'YouTube Thumbnail Design',
+            description: 'Help creators make their videos stand out before viewers even press play.'
+        },
+        {
+            icon: <Megaphone className="w-8 h-8 text-amber-500" />,
+            title: 'Promotional Design',
+            description: 'Help businesses present products, services, offers, and events in a way that gets noticed.'
+        },
+        {
+            icon: <Image className="w-8 h-8 text-emerald-400" />,
+            title: 'Posters & Digital Graphics',
+            description: 'Turn information and ideas into clear, memorable visual communication.'
         }
     ];
 
@@ -36,11 +46,10 @@ const AboutSection = () => {
                             More Than Just A <span className="text-transparent bg-clip-text bg-gradient-to-r from-plaiz to-blue-400">Design Studio</span>
                         </h2>
                         <p className="text-lg text-slate-300 mb-6 leading-relaxed">
-                            We help brands, businesses, and creators present themselves professionally and stand out through purposeful graphic design. Every piece we create is intentional — built to reflect your identity, connect with your audience, and make a lasting impact.
+                            Plaiz turns ideas into purposeful visual designs that help brands, businesses, creators, and organizations make stronger first impressions, communicate clearly, and get noticed.
                         </p>
                         <p className="text-lg text-slate-300 leading-relaxed mb-8">
-                            Whether you're a business building credibility, a creator seeking higher engagement, or a growing brand
-                            ready to level up — Plaiz Studio is here to turn your ideas into visuals that people remember.
+                            When you hire Plaiz, you aren't simply paying for a graphic. You are investing in professional visual communication that helps you present your brand, business, content, or ideas more effectively.
                         </p>
 
                         <div className="flex items-center gap-4">

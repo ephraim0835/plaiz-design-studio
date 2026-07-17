@@ -42,9 +42,9 @@ const Hero = () => {
                     transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
                     className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-extrabold tracking-tight text-white mb-8 leading-tight"
                 >
-                    Purposeful graphic design <br className="hidden md:block" />
+                    Make Your <br className="hidden md:block" />
                     <span className="text-plaiz">
-                        for brands and creators.
+                        First Impression Count.
                     </span>
                 </motion.h1>
 
@@ -54,7 +54,7 @@ const Hero = () => {
                     transition={{ duration: 0.8, delay: 0.4, ease: "easeOut" }}
                     className="text-xl md:text-2xl text-slate-300 mb-12 max-w-2xl mx-auto leading-relaxed"
                 >
-                    We help businesses, brands, and creators present themselves professionally, communicate ideas clearly, and stand out in a crowded digital space.
+                    We create visual designs for brands, businesses, creators, and ideas that want to look professional, communicate clearly, and be remembered.
                 </motion.p>
 
                 <motion.div
