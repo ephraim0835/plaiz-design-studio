@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Save, Plus, Trash2, Image as ImageIcon, AlertCircle, X, Eye, EyeOff, Star, MessageSquare } from 'lucide-react';
+import { Save, Plus, Trash2, Image as ImageIcon, AlertCircle, X, Eye, EyeOff, Star, MessageSquare, Tag } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 const Admin = () => {
@@ -11,7 +11,7 @@ const Admin = () => {
     const [isAuthenticated, setIsAuthenticated] = useState(() => sessionStorage.getItem('plaiz_auth') === 'true');
     const [password, setPassword] = useState('');
     const [loginError, setLoginError] = useState('');
-    const [activeTab, setActiveTab] = useState('portfolio'); // 'portfolio', 'testimonials', 'security'
+    const [activeTab, setActiveTab] = useState('portfolio'); // 'portfolio', 'testimonials', 'categories', 'security'
     const [securityData, setSecurityData] = useState({ failedLogins: 0, successLogins: 0, failedAPI: 0, uploads: [] });
     const [headerStatus, setHeaderStatus] = useState({ csp: "Checking...", xFrameOptions: "Checking...", xContentTypeOptions: "Checking..." });
     const [toast, setToast] = useState({ show: false, message: '', type: 'success' }); // { show, message, type: 'success' | 'error' }
@@ -26,15 +26,19 @@ const Admin = () => {
     const [deletedTestimonialIds, setDeletedTestimonialIds] = useState([]);
     const [deletedProjectIds, setDeletedProjectIds] = useState([]);
 
-    const categories = ['YouTube Thumbnails', 'Social Media Posts', 'Logos', 'Flyers', 'Branding'];
+    // Categories state
+    const [categories, setCategories] = useState([]);
+    const [newCategoryName, setNewCategoryName] = useState('');
+    const [catSaving, setCatSaving] = useState(false);
 
     useEffect(() => {
         const loadAllData = async () => {
             try {
                 // Fetch from Supabase instead of local API
-                const [portRes, testRes] = await Promise.all([
+                const [portRes, testRes, catRes] = await Promise.all([
                     supabase.from('portfolio').select('*').order('id', { ascending: false }),
-                    supabase.from('testimonials').select('*').order('id', { ascending: false })
+                    supabase.from('testimonials').select('*').order('id', { ascending: false }),
+                    supabase.from('categories').select('*').order('id', { ascending: true })
                 ]);
 
                 if (portRes.error) throw portRes.error;
@@ -42,6 +46,7 @@ const Admin = () => {
 
                 setProjects(portRes.data || []);
                 setTestimonials(testRes.data || []);
+                setCategories((catRes.data || []).map(c => c.name));
 
                 // Fetch security metrics from Supabase
                 const { data: logs, error: logsError } = await supabase
@@ -319,6 +324,43 @@ const Admin = () => {
         setTimeout(() => setToast(prev => ({ ...prev, show: false })), 5000);
     };
 
+    const handleAddCategory = async () => {
+        const name = newCategoryName.trim();
+        if (!name) return;
+        if (categories.includes(name)) {
+            setToast({ show: true, message: 'That category already exists.', type: 'error' });
+            setTimeout(() => setToast(prev => ({ ...prev, show: false })), 4000);
+            return;
+        }
+        setCatSaving(true);
+        try {
+            const { error } = await supabase.from('categories').insert([{ name }]);
+            if (error) throw error;
+            setCategories(prev => [...prev, name]);
+            setNewCategoryName('');
+            setToast({ show: true, message: `Category "${name}" added!`, type: 'success' });
+        } catch (err) {
+            setToast({ show: true, message: 'Error adding category: ' + err.message, type: 'error' });
+        }
+        setCatSaving(false);
+        setTimeout(() => setToast(prev => ({ ...prev, show: false })), 4000);
+    };
+
+    const handleDeleteCategory = async (name) => {
+        if (!window.confirm(`Delete category "${name}"? Projects using it will keep their current category value.`)) return;
+        setCatSaving(true);
+        try {
+            const { error } = await supabase.from('categories').delete().eq('name', name);
+            if (error) throw error;
+            setCategories(prev => prev.filter(c => c !== name));
+            setToast({ show: true, message: `Category "${name}" deleted.`, type: 'success' });
+        } catch (err) {
+            setToast({ show: true, message: 'Error deleting category: ' + err.message, type: 'error' });
+        }
+        setCatSaving(false);
+        setTimeout(() => setToast(prev => ({ ...prev, show: false })), 4000);
+    };
+
 
     if (loading) return <div className="min-h-screen pt-32 text-center text-white">Loading Dashboard...</div>;
 
@@ -398,7 +440,7 @@ const Admin = () => {
 
                 {/* Tab Navigation */}
                 <div className="flex gap-4 mb-8 border-b border-white/10 pb-4 overflow-x-auto">
-                    {['portfolio', 'testimonials', 'security'].map((tab) => (
+                    {['portfolio', 'testimonials', 'categories', 'security'].map((tab) => (
                         <button
                             key={tab}
                             onClick={() => setActiveTab(tab)}
@@ -610,6 +652,70 @@ const Admin = () => {
                                     />
                                 </motion.div>
                             ))}
+                        </div>
+                    </div>
+                )}
+
+                {activeTab === 'categories' && (
+                    <div className="space-y-8">
+                        <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-6">
+                            <div>
+                                <h2 className="text-2xl font-bold text-white mb-2">Portfolio Categories</h2>
+                                <p className="text-slate-400">Manage the categories used to filter your work.</p>
+                            </div>
+                        </div>
+
+                        {/* Add new category */}
+                        <div className="bg-[#0F172A] border border-white/10 rounded-2xl p-6">
+                            <h3 className="text-white font-semibold mb-4 flex items-center gap-2"><Tag size={16} className="text-plaiz" /> Add New Category</h3>
+                            <div className="flex gap-3">
+                                <input
+                                    value={newCategoryName}
+                                    onChange={e => setNewCategoryName(e.target.value)}
+                                    onKeyDown={e => e.key === 'Enter' && handleAddCategory()}
+                                    className="flex-1 bg-[#020617] border border-white/10 rounded-xl px-4 py-3 text-white focus:border-plaiz outline-none placeholder-slate-500"
+                                    placeholder="e.g. Motion Graphics"
+                                />
+                                <button
+                                    onClick={handleAddCategory}
+                                    disabled={catSaving || !newCategoryName.trim()}
+                                    className="flex items-center gap-2 bg-plaiz hover:bg-plaiz-hover disabled:opacity-50 text-white px-6 py-3 rounded-xl font-medium text-sm transition-all shadow-lg shadow-plaiz/20"
+                                >
+                                    <Plus size={18} /> Add
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Existing categories */}
+                        <div className="bg-[#0F172A] border border-white/10 rounded-2xl p-6">
+                            <h3 className="text-white font-semibold mb-4">Existing Categories <span className="text-slate-500 text-sm font-normal">({categories.length})</span></h3>
+                            {categories.length === 0 ? (
+                                <p className="text-slate-500 italic text-sm">No categories yet. Add one above.</p>
+                            ) : (
+                                <div className="space-y-3">
+                                    {categories.map((cat) => (
+                                        <motion.div
+                                            key={cat}
+                                            initial={{ opacity: 0, x: -10 }}
+                                            animate={{ opacity: 1, x: 0 }}
+                                            exit={{ opacity: 0, x: 10 }}
+                                            className="flex items-center justify-between bg-[#020617] border border-white/5 rounded-xl px-5 py-3.5 group"
+                                        >
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-2 h-2 rounded-full bg-plaiz/60" />
+                                                <span className="text-white font-medium">{cat}</span>
+                                            </div>
+                                            <button
+                                                onClick={() => handleDeleteCategory(cat)}
+                                                className="text-slate-600 hover:text-red-400 transition-colors p-1.5 rounded-lg hover:bg-red-400/10 opacity-0 group-hover:opacity-100"
+                                                title="Delete category"
+                                            >
+                                                <Trash2 size={16} />
+                                            </button>
+                                        </motion.div>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     </div>
                 )}

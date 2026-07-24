@@ -70,23 +70,27 @@ const PortfolioGrid = () => {
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
     const [projects, setProjects] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [filters, setFilters] = useState(['All']);
 
     useEffect(() => {
-        const fetchProjects = async () => {
+        const fetchData = async () => {
             setLoading(true);
-            const { data, error } = await supabase
-                .from('portfolio')
-                .select('*')
-                .order('id', { ascending: false });
+            const [{ data: projects, error }, { data: cats }] = await Promise.all([
+                supabase.from('portfolio').select('*').order('id', { ascending: false }),
+                supabase.from('categories').select('name').order('id', { ascending: true })
+            ]);
 
             if (error) {
                 console.error('Supabase error:', error);
             } else {
-                setProjects(data || []);
+                setProjects(projects || []);
+            }
+            if (cats && cats.length > 0) {
+                setFilters(['All', ...cats.map(c => c.name)]);
             }
             setLoading(false);
         };
-        fetchProjects();
+        fetchData();
     }, []);
 
     useEffect(() => {
@@ -117,7 +121,6 @@ const PortfolioGrid = () => {
             ? project.images
             : (project.image ? [project.image] : []);
 
-    const filters = ['All', 'YouTube Thumbnails', 'Social Media Posts', 'Logos', 'Flyers', 'Branding'];
     const filteredProjects = activeFilter === 'All' ? projects : projects.filter(p => p.category === activeFilter);
 
     return (
