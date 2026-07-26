@@ -118,7 +118,14 @@ const Admin = () => {
     const handleImageUpload = (id, files) => {
         if (!files || files.length === 0) return;
 
-        const filesArray = Array.from(files);
+        const filesArray = Array.from(files).filter(file => file.type.startsWith('image/'));
+        
+        if (filesArray.length === 0) {
+            setToast({ show: true, message: 'Please select valid image files.', type: 'error' });
+            setTimeout(() => setToast(prev => ({ ...prev, show: false })), 4000);
+            return;
+        }
+
         let loadedCount = 0;
         const newPreviews = [];
         const newFileObjects = [];
@@ -201,8 +208,10 @@ const Admin = () => {
                     canvas.getContext('2d').drawImage(img, 0, 0, width, height);
                     canvas.toBlob((blob) => resolve(new File([blob], file.name, { type: 'image/jpeg' })), 'image/jpeg', 0.82);
                 };
+                img.onerror = () => resolve(file); // Fallback to original file if loading fails
                 img.src = e.target.result;
             };
+            reader.onerror = () => resolve(file); // Fallback on reader error
             reader.readAsDataURL(file);
         });
 
@@ -531,7 +540,7 @@ const Admin = () => {
                                             ))}
                                             <label className="relative aspect-square rounded-xl overflow-hidden bg-[#020617] border-2 border-dashed border-white/10 hover:border-plaiz/50 transition-colors cursor-pointer flex flex-col items-center justify-center text-slate-500 hover:text-plaiz">
                                                 <Plus size={24} />
-                                                <input type="file" multiple className="hidden" onChange={(e) => handleImageUpload(project.id, e.target.files)} />
+                                                <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => handleImageUpload(project.id, e.target.files)} />
                                             </label>
                                         </div>
                                     </div>
