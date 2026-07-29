@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Save, Plus, Trash2, Image as ImageIcon, AlertCircle, X, Eye, EyeOff, Star, MessageSquare, Tag } from 'lucide-react';
+import { Save, Plus, Trash2, Image as ImageIcon, AlertCircle, X, Eye, EyeOff, Star, MessageSquare, Tag, Edit2, Check } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 const Admin = () => {
@@ -333,6 +333,10 @@ const Admin = () => {
         setTimeout(() => setToast(prev => ({ ...prev, show: false })), 5000);
     };
 
+    // Category inline edit state
+    const [editingCategory, setEditingCategory] = useState(null); // old name string
+    const [editingCategoryValue, setEditingCategoryValue] = useState('');
+
     const handleAddCategory = async () => {
         const name = newCategoryName.trim();
         if (!name) return;
@@ -350,6 +354,52 @@ const Admin = () => {
             setToast({ show: true, message: `Category "${name}" added!`, type: 'success' });
         } catch (err) {
             setToast({ show: true, message: 'Error adding category: ' + err.message, type: 'error' });
+        }
+        setCatSaving(false);
+        setTimeout(() => setToast(prev => ({ ...prev, show: false })), 4000);
+    };
+
+    const handleEditCategory = (oldName) => {
+        setEditingCategory(oldName);
+        setEditingCategoryValue(oldName);
+    };
+
+    const handleSaveCategoryEdit = async (oldName) => {
+        const newName = editingCategoryValue.trim();
+        if (!newName || newName === oldName) {
+            setEditingCategory(null);
+            setEditingCategoryValue('');
+            return;
+        }
+        if (categories.includes(newName)) {
+            setToast({ show: true, message: 'A category with that name already exists.', type: 'error' });
+            setTimeout(() => setToast(prev => ({ ...prev, show: false })), 4000);
+            return;
+        }
+        setCatSaving(true);
+        try {
+            // Update categories table
+            const { error: catErr } = await supabase
+                .from('categories')
+                .update({ name: newName })
+                .eq('name', oldName);
+            if (catErr) throw catErr;
+
+            // Update portfolio table projects using this category
+            const { error: portErr } = await supabase
+                .from('portfolio')
+                .update({ category: newName })
+                .eq('category', oldName);
+            if (portErr) console.warn('Could not update portfolio projects category:', portErr);
+
+            // Update local state
+            setCategories(prev => prev.map(c => c === oldName ? newName : c));
+            setProjects(prev => prev.map(p => p.category === oldName ? { ...p, category: newName } : p));
+            setEditingCategory(null);
+            setEditingCategoryValue('');
+            setToast({ show: true, message: `Category renamed to "${newName}"!`, type: 'success' });
+        } catch (err) {
+            setToast({ show: true, message: 'Error updating category: ' + err.message, type: 'error' });
         }
         setCatSaving(false);
         setTimeout(() => setToast(prev => ({ ...prev, show: false })), 4000);
@@ -710,17 +760,72 @@ const Admin = () => {
                                             exit={{ opacity: 0, x: 10 }}
                                             className="flex items-center justify-between bg-[#020617] border border-white/5 rounded-xl px-5 py-3.5 group"
                                         >
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-2 h-2 rounded-full bg-plaiz/60" />
-                                                <span className="text-white font-medium">{cat}</span>
+                                            {editingCategory === cat ? (
+                                                <div className="flex items-center gap-2 flex-1 mr-3">
+                                                    <div className="w-2 h-2 rounded-full bg-plaiz/60 shrink-0" />
+                                                    <input
+                                                        type="text"
+                                                        value={editingCategoryValue}
+                                                        onChange={(e) => setEditingCategoryValue(e.target.value)}
+                                                        onKeyDown={(e) => {
+                                                            if (e.key === 'Enter') handleSaveCategoryEdit(cat);
+                                                            if (e.key === 'Escape') {
+                                                                setEditingCategory(null);
+                                                                setEditingCategoryValue('');
+                                                            }
+                                                        }}
+                                                        autoFocus
+                                                        className="flex-1 bg-[#0F172A] border border-plaiz rounded-lg px-3 py-1 text-white text-sm outline-none"
+                                                    />
+                                                </div>
+                                            ) : (
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-2 h-2 rounded-full bg-plaiz/60" />
+                                                    <span className="text-white font-medium">{cat}</span>
+                                                </div>
+                                            )}
+
+                                            <div className="flex items-center gap-1">
+                                                {editingCategory === cat ? (
+                                                    <>
+                                                        <button
+                                                            onClick={() => handleSaveCategoryEdit(cat)}
+                                                            disabled={catSaving}
+                                                            className="text-green-400 hover:text-green-300 transition-colors p-1.5 rounded-lg hover:bg-green-400/10"
+                                                            title="Save changes"
+                                                        >
+                                                            <Check size={16} />
+                                                        </button>
+                                                        <button
+                                                            onClick={() => {
+                                                                setEditingCategory(null);
+                                                                setEditingCategoryValue('');
+                                                            }}
+                                                            className="text-slate-500 hover:text-white transition-colors p-1.5 rounded-lg hover:bg-white/10"
+                                                            title="Cancel"
+                                                        >
+                                                            <X size={16} />
+                                                        </button>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <button
+                                                            onClick={() => handleEditCategory(cat)}
+                                                            className="text-slate-600 hover:text-plaiz transition-colors p-1.5 rounded-lg hover:bg-plaiz/10 opacity-0 group-hover:opacity-100"
+                                                            title="Edit category"
+                                                        >
+                                                            <Edit2 size={16} />
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleDeleteCategory(cat)}
+                                                            className="text-slate-600 hover:text-red-400 transition-colors p-1.5 rounded-lg hover:bg-red-400/10 opacity-0 group-hover:opacity-100"
+                                                            title="Delete category"
+                                                        >
+                                                            <Trash2 size={16} />
+                                                        </button>
+                                                    </>
+                                                )}
                                             </div>
-                                            <button
-                                                onClick={() => handleDeleteCategory(cat)}
-                                                className="text-slate-600 hover:text-red-400 transition-colors p-1.5 rounded-lg hover:bg-red-400/10 opacity-0 group-hover:opacity-100"
-                                                title="Delete category"
-                                            >
-                                                <Trash2 size={16} />
-                                            </button>
                                         </motion.div>
                                     ))}
                                 </div>
