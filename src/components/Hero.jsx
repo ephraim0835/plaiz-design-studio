@@ -1,87 +1,157 @@
-import { motion } from 'framer-motion';
-import CTAButton from './CTAButton';
+import { useState, useEffect } from 'react';
+import { ArrowRight } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { CONCEPT_PORTFOLIO } from '../data/portfolioData';
+
+const DEFAULT_HERO_THUMBNAILS = CONCEPT_PORTFOLIO.filter((item) => item.featuredInHero).slice(0, 3);
 
 const Hero = () => {
+    const [heroThumbnails, setHeroThumbnails] = useState(DEFAULT_HERO_THUMBNAILS);
+
+    useEffect(() => {
+        const loadSpotlight = async () => {
+            try {
+                const { data: logs } = await supabase
+                    .from('security_logs')
+                    .select('details')
+                    .eq('type', 'hero_spotlight_config')
+                    .order('id', { ascending: false })
+                    .limit(1);
+
+                const spotlightIds = logs?.[0]?.details?.spotlightIds;
+                if (!Array.isArray(spotlightIds) || spotlightIds.length === 0) return;
+
+                const { data: rows, error } = await supabase
+                    .from('portfolio')
+                    .select('id, title, category, image, images')
+                    .in('id', spotlightIds);
+
+                if (error || !rows || rows.length === 0) return;
+
+                const byId = new Map(rows.map((r) => [Number(r.id), r]));
+                const ordered = spotlightIds
+                    .map((id) => byId.get(Number(id)))
+                    .filter((item) => item && (item.image || item.images?.[0]))
+                    .map((item) => ({
+                        ...item,
+                        image: item.image || item.images?.[0],
+                    }));
+
+                if (ordered.length > 0) {
+                    setHeroThumbnails(ordered.slice(0, 3));
+                }
+            } catch (err) {
+                console.warn('Could not load hero spotlight from Supabase:', err);
+            }
+        };
+
+        loadSpotlight();
+    }, []);
+
+    const primaryThumb = heroThumbnails[0];
+    const secondaryThumbs = heroThumbnails.slice(1, 3);
+
+    const scrollToSection = (id) => {
+        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
     return (
-        <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden pt-20 bg-[#020617]">
-            {/* Immersive Background Effects */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full max-w-5xl z-0 pointer-events-none">
-                <motion.div
-                    animate={{
-                        scale: [1, 1.2, 1],
-                        opacity: [0.3, 0.5, 0.3]
-                    }}
-                    transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-                    className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-plaiz/15 rounded-full blur-[180px]"
-                />
-                <motion.div
-                    animate={{
-                        scale: [1, 1.5, 1],
-                        opacity: [0.2, 0.4, 0.2]
-                    }}
-                    transition={{ duration: 10, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-                    className="absolute bottom-0 right-0 w-[400px] h-[400px] bg-[#0F172A] rounded-full blur-[120px]"
-                />
+        <section className="bg-[#050505] pt-28 pb-16 lg:pt-36 lg:pb-24 border-b border-white/[0.08]">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-12 items-center">
+                    {/* Left: Editorial Copy & CTAs */}
+                    <div className="lg:col-span-5">
+                        <p className="text-xs font-semibold tracking-[0.18em] text-[#087BFF] uppercase mb-5">
+                            YouTube Thumbnail Design Studio
+                        </p>
+
+                        <h1 className="text-4xl sm:text-5xl xl:text-[3.6rem] font-extrabold tracking-tight text-white leading-[1.03] mb-6 uppercase">
+                            THUMBNAILS THAT MAKE PEOPLE{' '}
+                            <span className="text-[#087BFF]">STOP.</span>
+                        </h1>
+
+                        <p className="text-base sm:text-lg text-[#8FA3BF] leading-relaxed max-w-lg mb-8">
+                            Strategic, high-impact YouTube thumbnails tailored to each creator’s niche, audience, and video narrative — helping serious channels earn attention.
+                        </p>
+
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 mb-10">
+                            <button
+                                type="button"
+                                onClick={() => scrollToSection('portfolio')}
+                                className="inline-flex items-center justify-center gap-2.5 bg-[#087BFF] hover:bg-[#0062D1] text-white px-7 py-3.5 rounded-md font-semibold text-sm sm:text-base transition-colors cursor-pointer"
+                            >
+                                Explore Our Work
+                                <ArrowRight size={17} />
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => scrollToSection('contact')}
+                                className="inline-flex items-center justify-center gap-2 text-white hover:text-[#087BFF] border border-white/15 hover:border-white/35 px-7 py-3.5 rounded-md font-semibold text-sm sm:text-base transition-colors cursor-pointer"
+                            >
+                                Start a Project
+                            </button>
+                        </div>
+
+                        <div className="pt-6 border-t border-white/[0.08] flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#8FA3BF]">
+                            <span className="uppercase tracking-[0.14em] font-semibold text-[#C8D5E6]">
+                                Focus Niches
+                            </span>
+                            <span>Finance &amp; Trading</span>
+                            <span aria-hidden="true">·</span>
+                            <span>Business</span>
+                            <span aria-hidden="true">·</span>
+                            <span>Technology &amp; AI</span>
+                        </div>
+                    </div>
+
+                    {/* Right: Large Borderless 16:9 Artwork Showcase */}
+                    <div className="lg:col-span-7 space-y-4">
+                        {primaryThumb && (
+                            <button
+                                type="button"
+                                onClick={() => scrollToSection('portfolio')}
+                                className="group block w-full text-left cursor-pointer focus:outline-none"
+                            >
+                                <div className="aspect-video w-full overflow-hidden rounded-lg bg-[#071426]">
+                                    <img
+                                        src={primaryThumb.image}
+                                        alt={`${primaryThumb.title} — ${primaryThumb.category} thumbnail`}
+                                        width={1280}
+                                        height={720}
+                                        loading="eager"
+                                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                                    />
+                                </div>
+                            </button>
+                        )}
+
+                        {secondaryThumbs.length > 0 && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                {secondaryThumbs.map((item) => (
+                                    <button
+                                        key={item.id}
+                                        type="button"
+                                        onClick={() => scrollToSection('portfolio')}
+                                        className="group block w-full text-left cursor-pointer focus:outline-none"
+                                    >
+                                        <div className="aspect-video w-full overflow-hidden rounded-lg bg-[#071426]">
+                                            <img
+                                                src={item.image}
+                                                alt={`${item.title} — ${item.category} thumbnail`}
+                                                width={1280}
+                                                height={720}
+                                                loading="eager"
+                                                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                                            />
+                                        </div>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </div>
             </div>
-
-            <div className="relative z-10 max-w-5xl mx-auto px-6 text-center">
-                <motion.div
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.8, ease: "easeOut" }}
-                    className="inline-block mb-6 px-4 py-1.5 rounded-full glass border border-white/10 backdrop-blur-md"
-                >
-                    <span className="text-sm font-medium text-white tracking-widest uppercase">
-                        Creative Design Studio
-                    </span>
-                </motion.div>
-
-                <motion.h1
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
-                    className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-extrabold tracking-tight text-white mb-8 leading-tight"
-                >
-                    Make Your <br className="hidden md:block" />
-                    <span className="text-plaiz">
-                        First Impression Count.
-                    </span>
-                </motion.h1>
-
-                <motion.p
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.8, delay: 0.4, ease: "easeOut" }}
-                    className="text-xl md:text-2xl text-slate-300 mb-12 max-w-2xl mx-auto leading-relaxed"
-                >
-                    We create visual designs for brands, businesses, creators, and ideas that want to look professional, communicate clearly, and be remembered.
-                </motion.p>
-
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.8, delay: 0.6, ease: "easeOut" }}
-                    className="flex flex-col sm:flex-row items-center justify-center gap-4"
-                >
-                    <CTAButton type="whatsapp" text="Work With Me" />
-                    <CTAButton type="email" text="Hire Me" />
-                </motion.div>
-            </div>
-
-            {/* Scroll indicator */}
-            <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 1.5, duration: 1 }}
-                className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
-            >
-                <span className="text-xs text-slate-400 uppercase tracking-widest">Scroll</span>
-                <motion.div
-                    animate={{ y: [0, 8, 0] }}
-                    transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-                    className="w-[1px] h-12 bg-gradient-to-b from-slate-400 to-transparent"
-                />
-            </motion.div>
         </section>
     );
 };

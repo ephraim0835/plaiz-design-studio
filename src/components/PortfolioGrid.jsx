@@ -1,303 +1,357 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ZoomIn, ChevronLeft, ChevronRight } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { CONCEPT_PORTFOLIO, PORTFOLIO_CATEGORIES } from '../data/portfolioData';
 
-// ─── Supabase transform: serve fast thumbnails for the grid ─────────────────
-const thumbUrl = (url, width = 600, quality = 75) => {
-    if (!url || !url.includes('supabase.co')) return url; // passthrough for non-supabase URLs
-    try {
-        const u = new URL(url);
-        // Supabase image transformation endpoint
-        const base = u.origin + u.pathname.replace('/object/public/', '/render/image/public/');
-        return `${base}?width=${width}&quality=${quality}&resize=contain&format=webp`;
-    } catch {
-        return url;
+const VALID_NICHES = new Set(['Finance & Trading', 'Business', 'Technology & AI']);
+
+const thumbUrl = (url) => url;
+
+const parseProjectRow = (row) => {
+    const rawDesc = row.description || '';
+    const isConcept = rawDesc.startsWith('Concept Study');
+    let cleanDesc = rawDesc;
+    let creativeDirection = '';
+    let hookText = '';
+
+    const hookMatch = rawDesc.match(/\[Hook:\s*"([^"]+)"\]\s*$/);
+    if (hookMatch) {
+        hookText = hookMatch[1];
+        cleanDesc = cleanDesc.replace(hookMatch[0], '').trim();
     }
+
+    const dirMatch = cleanDesc.match(/^Concept Study \(([^)]+)\)\s*—\s*/);
+    if (dirMatch) {
+        creativeDirection = dirMatch[1];
+        cleanDesc = cleanDesc.replace(dirMatch[0], '').trim();
+    }
+
+    return {
+        ...row,
+        image: row.image || row.images?.[0] || '',
+        description: cleanDesc,
+        creativeDirection,
+        hookText,
+        isConcept,
+    };
 };
 
-// ─── Skeleton shimmer card ────────────────────────────────────────────────────
-const SkeletonCard = () => (
-    <div className="rounded-xl overflow-hidden bg-[#0F172A] border border-white/5 animate-pulse">
-        <div className="w-full aspect-[4/3] bg-slate-800/60" />
-        <div className="p-4 space-y-2">
-            <div className="h-3 bg-slate-700/60 rounded w-1/3" />
-            <div className="h-4 bg-slate-700/40 rounded w-2/3" />
-        </div>
-    </div>
-);
+const PortfolioGrid = ({ initialFilter = 'All Work', controlledCategory, onCategoryChange }) => {
+    const [internalFilter, setInternalFilter] = useState(
+        PORTFOLIO_CATEGORIES.includes(initialFilter) ? initialFilter : 'All Work'
+    );
+    const activeFilter =
+        controlledCategory && PORTFOLIO_CATEGORIES.includes(controlledCategory)
+            ? controlledCategory
+            : internalFilter;
 
-// ─── Lazy image with blur-up reveal + fallback chain ────────────────────────
-const LazyImage = ({ src, originalSrc, alt, className, onError }) => {
-    const [loaded, setLoaded] = useState(false);
-    const [activeSrc, setActiveSrc] = useState(src);
-    const [triedOriginal, setTriedOriginal] = useState(false);
-
-    const handleError = (e) => {
-        // Step 1: If transform URL failed, try the original Supabase URL
-        if (!triedOriginal && originalSrc && activeSrc !== originalSrc) {
-            setTriedOriginal(true);
-            setActiveSrc(originalSrc);
-            return;
+    const setActiveFilter = (category) => {
+        setInternalFilter(category);
+        if (onCategoryChange) {
+            onCategoryChange(category);
         }
-        // Step 2: If original also fails, show placeholder
-        setLoaded(true);
-        if (onError) onError(e);
     };
 
-    return (
-        <div className="relative w-full overflow-hidden">
-            {!loaded && (
-                <div className="absolute inset-0 bg-slate-800/60 animate-pulse" />
-            )}
-            <img
-                src={activeSrc}
-                alt={alt}
-                loading="lazy"
-                decoding="async"
-                className={`${className} transition-opacity duration-500 ${loaded ? 'opacity-100' : 'opacity-0'}`}
-                onLoad={() => setLoaded(true)}
-                onError={handleError}
-            />
-        </div>
-    );
-};
-
-// ─── Main component ───────────────────────────────────────────────────────────
-const PortfolioGrid = () => {
-    const [activeFilter, setActiveFilter] = useState('All');
-    const [selectedImage, setSelectedImage] = useState(null);
+    const [selectedProject, setSelectedProject] = useState(null);
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
-    const [projects, setProjects] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [filters, setFilters] = useState(['All']);
+    const [projects, setProjects] = useState(CONCEPT_PORTFOLIO);
 
     useEffect(() => {
-        const fetchData = async () => {
-            setLoading(true);
-            const [{ data: projects, error }, { data: cats }] = await Promise.all([
-                supabase.from('portfolio').select('*').order('id', { ascending: false }),
-                supabase.from('categories').select('name').order('id', { ascending: true })
-            ]);
+        const fetchSupabaseThumbnails = async () => {
+            try {
+                const { data, error } = await supabase
+                    .from('portfolio')
+                    .select('*')
+                    .order('id', { ascending: true });
 
-            if (error) {
-                console.error('Supabase error:', error);
-            } else {
-                setProjects(projects || []);
+                if (!error && Array.isArray(data)) {
+                    const matched = data
+                        .filter((item) => VALID_NICHES.has(item.category))
+                        .map(parseProjectRow);
+
+                    if (matched.length > 0) {
+                        // Place newly uploaded projects (non-concept or ID > 112) first, keeping concept showcase order clean
+                        const newlyAdded = matched
+                            .filter((p) => !p.isConcept || Number(p.id) > 112)
+                            .sort((a, b) => Number(b.id) - Number(a.id));
+                        const baseConcept = matched
+                            .filter((p) => p.isConcept && Number(p.id) <= 112)
+                            .sort((a, b) => Number(a.id) - Number(b.id));
+                        setProjects([...newlyAdded, ...baseConcept]);
+                    }
+                }
+            } catch (err) {
+                console.warn('Could not load remote portfolio entries:', err);
             }
-            if (cats && cats.length > 0) {
-                setFilters(['All', ...cats.map(c => c.name)]);
-            }
-            setLoading(false);
         };
-        fetchData();
+
+        fetchSupabaseThumbnails();
     }, []);
 
     useEffect(() => {
-        if (selectedImage) {
-            document.body.style.overflow = 'hidden';
-        } else {
+        document.body.style.overflow = selectedProject ? 'hidden' : '';
+        return () => {
             document.body.style.overflow = '';
-        }
-        return () => { document.body.style.overflow = ''; };
-    }, [selectedImage]);
+        };
+    }, [selectedProject]);
 
-    // Keyboard navigation in lightbox
-    const handleKey = useCallback((e) => {
-        if (!selectedImage) return;
-        const imageList = getImageList(selectedImage);
-        if (e.key === 'Escape') setSelectedImage(null);
-        if (e.key === 'ArrowRight') setCurrentImageIndex(i => (i + 1) % imageList.length);
-        if (e.key === 'ArrowLeft') setCurrentImageIndex(i => (i === 0 ? imageList.length - 1 : i - 1));
-    }, [selectedImage]);
+    const getImageList = (project) => {
+        if (project.images && project.images.length > 0) return project.images;
+        return project.image ? [project.image] : [];
+    };
+
+    const handleKey = useCallback(
+        (e) => {
+            if (!selectedProject) return;
+            const imageList = getImageList(selectedProject);
+            if (e.key === 'Escape') setSelectedProject(null);
+            if (e.key === 'ArrowRight' && imageList.length > 1) {
+                setCurrentImageIndex((i) => (i + 1) % imageList.length);
+            }
+            if (e.key === 'ArrowLeft' && imageList.length > 1) {
+                setCurrentImageIndex((i) => (i === 0 ? imageList.length - 1 : i - 1));
+            }
+        },
+        [selectedProject]
+    );
 
     useEffect(() => {
         window.addEventListener('keydown', handleKey);
         return () => window.removeEventListener('keydown', handleKey);
     }, [handleKey]);
 
-    const getImageList = (project) =>
-        project.images && project.images.length > 0
-            ? project.images
-            : (project.image ? [project.image] : []);
-
-    const filteredProjects = activeFilter === 'All' ? projects : projects.filter(p => p.category === activeFilter);
+    const filteredProjects =
+        activeFilter === 'All Work'
+            ? projects
+            : projects.filter((p) => p.category === activeFilter);
 
     return (
-        <section className="py-24" id="portfolio">
-            <div className="max-w-7xl mx-auto px-6 md:px-12">
-
-                {/* Header & Filters */}
-                <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-8">
-                    <div>
-                        <h2 className="text-4xl md:text-5xl font-extrabold text-white mb-4">Our Work</h2>
-                        <p className="text-slate-400 text-lg max-w-lg">A diverse collection of purposeful visual design created for different communication needs. From brand identities and promotional graphics to social media content and YouTube thumbnails.</p>
+        <section className="py-20 lg:py-28 bg-[#050505]" id="portfolio">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+                {/* Editorial Header & Filters */}
+                <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-10 mb-12 border-b border-white/[0.08]">
+                    <div className="max-w-2xl">
+                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#087BFF] mb-3">
+                            Selected Work
+                        </p>
+                        <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight uppercase mb-4">
+                            DESIGN THAT DEMANDS ATTENTION.
+                        </h2>
+                        <p className="text-base sm:text-lg text-[#8FA3BF] leading-relaxed">
+                            Every creator has a different audience. Every thumbnail deserves a different creative direction.
+                        </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                        {filters.map(filter => (
-                            <button
-                                key={filter}
-                                onClick={() => setActiveFilter(filter)}
-                                className={`px-6 py-2 rounded-full text-sm font-medium transition-all duration-300 ${activeFilter === filter
-                                    ? 'bg-plaiz text-white shadow-lg shadow-plaiz/30'
-                                    : 'bg-[#0F172A]/80 border border-white/5 text-slate-300 hover:text-white hover:bg-[#0F172A] hover:border-white/20'
+
+                    {/* Clean Minimal Category Tabs */}
+                    <div
+                        className="flex flex-wrap items-center gap-2 sm:gap-3"
+                        role="tablist"
+                        aria-label="Portfolio niche filters"
+                    >
+                        {PORTFOLIO_CATEGORIES.map((category) => {
+                            const isSelected = activeFilter === category;
+                            return (
+                                <button
+                                    key={category}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={isSelected}
+                                    onClick={() => setActiveFilter(category)}
+                                    className={`px-4 py-2 rounded-md text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                                        isSelected
+                                            ? 'bg-[#087BFF] text-white'
+                                            : 'text-[#8FA3BF] hover:text-white border border-white/[0.08] hover:border-white/20'
                                     }`}
-                            >
-                                {filter}
-                            </button>
-                        ))}
+                                >
+                                    {category}
+                                </button>
+                            );
+                        })}
                     </div>
                 </div>
 
-                {/* Skeleton Grid */}
-                {loading && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-                        {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
-                    </div>
-                )}
-
-                {/* Portfolio Grid */}
-                {!loading && (
-                    <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-                        <AnimatePresence>
-                            {filteredProjects.map((project) => (
-                                <motion.div
-                                    layout
-                                    initial={{ opacity: 0, scale: 0.9 }}
-                                    animate={{ opacity: 1, scale: 1 }}
-                                    exit={{ opacity: 0, scale: 0.9 }}
-                                    transition={{ duration: 0.3 }}
-                                    key={project.id}
-                                    className="group relative rounded-xl overflow-hidden cursor-pointer bg-[#0F172A] border border-white/5 hover:border-white/20 hover:-translate-y-2 hover:shadow-2xl hover:shadow-black/50 transition-all duration-300"
-                                    onClick={() => { setSelectedImage(project); setCurrentImageIndex(0); }}
+                {/* Large-Format 16:9 Portfolio Grid */}
+                <motion.div
+                    layout
+                    className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-12"
+                >
+                    <AnimatePresence mode="popLayout">
+                        {filteredProjects.map((project) => (
+                            <motion.article
+                                layout
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                transition={{ duration: 0.2 }}
+                                key={project.id}
+                                className="group"
+                            >
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSelectedProject(project);
+                                        setCurrentImageIndex(0);
+                                    }}
+                                    className="block w-full text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#087BFF] rounded-lg"
                                 >
-                                    <div className="w-full overflow-hidden bg-slate-800/20">
-                                        {/* Serve a compressed thumbnail (600px wide WebP) for the grid, with fallback to original */}
-                                        <LazyImage
-                                            src={thumbUrl(project.image, 600, 75)}
-                                            originalSrc={project.image}
-                                            alt={project.title}
-                                            className="w-full h-auto block transition-transform duration-700 group-hover:scale-105"
+                                    <div className="aspect-video w-full overflow-hidden rounded-lg bg-[#071426]">
+                                        <img
+                                            src={thumbUrl(project.image, 1000, 85)}
+                                            alt={`${project.title} — ${project.category} YouTube thumbnail`}
+                                            width={1280}
+                                            height={720}
+                                            loading="lazy"
+                                            decoding="async"
                                             onError={(e) => {
-                                                e.target.src = 'https://via.placeholder.com/600x450?text=IMAGE+PENDING';
-                                                e.target.className = 'w-full h-auto block opacity-10';
+                                                if (project.image && e.target.src !== project.image) {
+                                                    e.target.src = project.image;
+                                                }
                                             }}
+                                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
                                         />
                                     </div>
-                                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                                    <div className="absolute bottom-0 left-0 w-full p-8 translate-y-8 group-hover:translate-y-0 opacity-0 group-hover:opacity-100 transition-all duration-300">
-                                        <span className="text-plaiz text-sm font-bold uppercase tracking-wider mb-2 block">{project.category}</span>
-                                        <h3 className="text-2xl font-bold text-white mb-2">{project.title}</h3>
-                                        {project.description && (
-                                            <p className="text-slate-300 text-sm mb-4 line-clamp-2 leading-relaxed">{project.description}</p>
-                                        )}
-                                        <div className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white">
-                                            <ZoomIn size={18} />
-                                        </div>
-                                    </div>
-                                </motion.div>
-                            ))}
-                        </AnimatePresence>
-                    </motion.div>
-                )}
+                                </button>
 
-                {/* Empty state */}
-                {!loading && filteredProjects.length === 0 && (
-                    <div className="text-center py-24 text-slate-500">
-                        <p className="text-lg">No projects in this category yet.</p>
+                                <div className="mt-3.5 flex items-baseline justify-between gap-4">
+                                    <h3 className="text-base sm:text-lg font-bold text-white tracking-tight group-hover:text-[#087BFF] transition-colors">
+                                        {project.title}
+                                    </h3>
+                                    <span className="text-xs text-[#8FA3BF] shrink-0">
+                                        {project.category}
+                                        {project.isConcept ? ' · Concept' : ''}
+                                    </span>
+                                </div>
+                            </motion.article>
+                        ))}
+                    </AnimatePresence>
+                </motion.div>
+
+                {filteredProjects.length === 0 && (
+                    <div className="py-20 text-center text-[#8FA3BF] border-t border-white/[0.08]">
+                        <p className="text-base">No projects in this niche yet.</p>
                     </div>
                 )}
 
                 {/* Lightbox Modal */}
                 <AnimatePresence>
-                    {selectedImage && (() => {
-                        const imageList = getImageList(selectedImage);
+                    {selectedProject && (() => {
+                        const imageList = getImageList(selectedProject);
                         const hasMultiple = imageList.length > 1;
                         return (
                             <motion.div
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
                                 exit={{ opacity: 0 }}
-                                className="fixed inset-0 z-[100] flex items-center justify-center bg-[#020617]/95 backdrop-blur-2xl p-4 md:p-12"
-                                onClick={() => setSelectedImage(null)}
+                                className="fixed inset-0 z-[100] flex items-center justify-center bg-[#050505]/95 backdrop-blur-md p-4 sm:p-8"
+                                onClick={() => setSelectedProject(null)}
                             >
                                 <button
-                                    className="fixed z-[9999] top-6 right-6 md:top-10 md:right-10 text-white/70 hover:text-white bg-white/10 hover:bg-white/20 p-3 rounded-full transition-colors cursor-pointer shadow-xl backdrop-blur-md"
-                                    onClick={() => setSelectedImage(null)}
+                                    type="button"
+                                    aria-label="Close preview"
+                                    className="fixed z-[110] top-5 right-5 sm:top-8 sm:right-8 text-[#C8D5E6] hover:text-white bg-[#071426] border border-white/15 p-2.5 rounded-full transition-colors cursor-pointer"
+                                    onClick={() => setSelectedProject(null)}
                                 >
-                                    <X size={24} />
+                                    <X size={22} />
                                 </button>
 
                                 <motion.div
-                                    initial={{ scale: 0.9, y: 20 }}
+                                    initial={{ scale: 0.97, y: 10 }}
                                     animate={{ scale: 1, y: 0 }}
-                                    exit={{ scale: 0.9, y: 20 }}
-                                    className="relative max-w-6xl w-full max-h-[90vh] overflow-y-auto flex flex-col items-center bg-[#0F172A]/50 p-6 md:p-10 rounded-2xl border border-white/10 custom-scrollbar"
-                                    onClick={e => e.stopPropagation()}
+                                    exit={{ scale: 0.97, y: 10 }}
+                                    transition={{ duration: 0.2 }}
+                                    className="relative max-w-5xl w-full max-h-[92vh] overflow-y-auto custom-scrollbar"
+                                    onClick={(e) => e.stopPropagation()}
                                 >
-                                    <div className="relative w-full mb-8">
+                                    <div className="relative w-full mb-6">
                                         {hasMultiple ? (
-                                            <div className="flex items-center gap-4">
+                                            <div className="flex items-center gap-3">
                                                 <button
-                                                    onClick={(e) => { e.stopPropagation(); setCurrentImageIndex(i => i === 0 ? imageList.length - 1 : i - 1); }}
-                                                    className="flex-shrink-0 bg-black/50 hover:bg-black p-3 rounded-full text-white backdrop-blur-md transition-all flex items-center shadow-lg"
+                                                    type="button"
+                                                    aria-label="Previous image"
+                                                    onClick={() =>
+                                                        setCurrentImageIndex((i) =>
+                                                            i === 0 ? imageList.length - 1 : i - 1
+                                                        )
+                                                    }
+                                                    className="shrink-0 bg-[#071426] hover:bg-[#0B1B32] border border-white/15 p-2.5 rounded-full text-white cursor-pointer"
                                                 >
-                                                    <ChevronLeft size={24} />
+                                                    <ChevronLeft size={20} />
                                                 </button>
-                                                {/* Full-res in lightbox, no transform */}
-                                                <img
-                                                    key={currentImageIndex}
-                                                    src={imageList[currentImageIndex]}
-                                                    alt={`${selectedImage.title} - image ${currentImageIndex + 1}`}
-                                                    className="flex-1 min-w-0 max-h-[60vh] w-full object-contain rounded-xl shadow-2xl"
-                                                    onError={(e) => {
-                                                        e.target.src = 'https://via.placeholder.com/1200x800?text=IMAGE+PENDING';
-                                                        e.target.className = 'flex-1 min-w-0 max-h-[60vh] w-full object-contain rounded-xl opacity-20';
-                                                    }}
-                                                />
+                                                <div className="flex-1 aspect-video rounded-lg overflow-hidden bg-[#071426]">
+                                                    <img
+                                                        src={imageList[currentImageIndex]}
+                                                        alt={`${selectedProject.title} — frame ${currentImageIndex + 1}`}
+                                                        className="w-full h-full object-cover"
+                                                    />
+                                                </div>
                                                 <button
-                                                    onClick={(e) => { e.stopPropagation(); setCurrentImageIndex(i => i === imageList.length - 1 ? 0 : i + 1); }}
-                                                    className="flex-shrink-0 bg-black/50 hover:bg-black p-3 rounded-full text-white backdrop-blur-md transition-all flex items-center shadow-lg"
+                                                    type="button"
+                                                    aria-label="Next image"
+                                                    onClick={() =>
+                                                        setCurrentImageIndex((i) =>
+                                                            i === imageList.length - 1 ? 0 : i + 1
+                                                        )
+                                                    }
+                                                    className="shrink-0 bg-[#071426] hover:bg-[#0B1B32] border border-white/15 p-2.5 rounded-full text-white cursor-pointer"
                                                 >
-                                                    <ChevronRight size={24} />
+                                                    <ChevronRight size={20} />
                                                 </button>
                                             </div>
                                         ) : (
-                                            <img
-                                                src={imageList[0]}
-                                                alt={selectedImage.title}
-                                                className="max-h-[60vh] w-full object-contain rounded-xl shadow-2xl mx-auto block"
-                                                onError={(e) => {
-                                                    e.target.src = 'https://via.placeholder.com/1200x800?text=IMAGE+PENDING';
-                                                    e.target.className = 'max-h-[60vh] w-full object-contain rounded-xl opacity-20 mx-auto block';
-                                                }}
-                                            />
+                                            <div className="aspect-video w-full rounded-lg overflow-hidden bg-[#071426]">
+                                                <img
+                                                    src={imageList[0]}
+                                                    alt={selectedProject.title}
+                                                    className="w-full h-full object-cover"
+                                                />
+                                            </div>
                                         )}
                                     </div>
 
-                                    {hasMultiple && (
-                                        <div className="flex gap-2 mb-8">
-                                            {imageList.map((_, idx) => (
-                                                <button
-                                                    key={idx}
-                                                    onClick={(e) => { e.stopPropagation(); setCurrentImageIndex(idx); }}
-                                                    className={`h-2 rounded-full transition-all ${currentImageIndex === idx ? 'bg-plaiz w-6' : 'w-2 bg-white/30 hover:bg-white/60'}`}
-                                                />
-                                            ))}
+                                    <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 pt-2">
+                                        <div className="max-w-2xl">
+                                            <div className="flex flex-wrap items-center gap-3 mb-2 text-xs">
+                                                <span className="font-semibold uppercase tracking-[0.14em] text-[#087BFF]">
+                                                    {selectedProject.category}
+                                                </span>
+                                                {selectedProject.isConcept && (
+                                                    <span className="uppercase tracking-[0.1em] text-[#C8D5E6]">
+                                                        · Concept Study
+                                                    </span>
+                                                )}
+                                                {selectedProject.creativeDirection && (
+                                                    <span className="text-[#8FA3BF]">
+                                                        · {selectedProject.creativeDirection}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <h3 className="text-2xl sm:text-3xl font-bold text-white mb-2">
+                                                {selectedProject.title}
+                                            </h3>
+                                            {selectedProject.description && (
+                                                <p className="text-[#8FA3BF] text-sm sm:text-base leading-relaxed">
+                                                    {selectedProject.description}
+                                                </p>
+                                            )}
                                         </div>
-                                    )}
 
-                                    <div className="text-center">
-                                        <h3 className="text-3xl font-bold text-white mb-2">{selectedImage.title}</h3>
-                                        <p className="text-plaiz font-medium uppercase tracking-widest mb-4">{selectedImage.category}</p>
-                                        <p className="text-slate-300 max-w-2xl mx-auto text-lg leading-relaxed">{selectedImage.description}</p>
+                                        {selectedProject.hookText && (
+                                            <div className="shrink-0 border-l-2 border-[#087BFF] pl-4">
+                                                <span className="block text-[11px] uppercase tracking-[0.14em] text-[#8FA3BF] mb-1">
+                                                    Thumbnail Hook Copy
+                                                </span>
+                                                <span className="font-mono text-sm font-bold text-white">
+                                                    “{selectedProject.hookText}”
+                                                </span>
+                                            </div>
+                                        )}
                                     </div>
                                 </motion.div>
                             </motion.div>
                         );
                     })()}
                 </AnimatePresence>
-
             </div>
         </section>
     );

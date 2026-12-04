@@ -1,10 +1,10 @@
 {
-    "name": "Plaiz Studio",
-    "short_name": "Plaiz",
+    "name": "Plaiz Design Studio",
+    "short_name": "Plaiz Studio",
     "start_url": "/",
     "display": "browser",
-    "theme_color": "#020617",
-    "background_color": "#020617",
+    "theme_color": "#050505",
+    "background_color": "#050505",
     "icons": [
         {
             "src": "/logo.png",

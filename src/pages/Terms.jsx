@@ -12,11 +12,11 @@ const Terms = () => {
                 <p className="text-slate-400 mb-12"><strong>Effective Date:</strong> March 2026</p>
 
                 <div className="prose prose-invert prose-slate max-w-none space-y-8 text-slate-300">
-                    <p>Welcome to Plaiz Studio. By using our website or services, you agree to the following terms.</p>
+                    <p>Welcome to Plaiz Design Studio. By using our website or services, you agree to the following terms.</p>
 
                     <section>
                         <h2 className="text-2xl font-bold text-white mb-4">1. Services</h2>
-                        <p>Plaiz Studio provides digital design services including but not limited to logos, flyers, social media graphics, and other digital design assets. Plaiz Studio does not provide physical products unless otherwise agreed.</p>
+                        <p>Plaiz Design Studio provides specialized YouTube thumbnail design and related creative direction services for content creators. Plaiz Design Studio does not provide physical products unless otherwise agreed.</p>
                     </section>
 
                     <section>

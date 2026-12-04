@@ -1,88 +1,178 @@
-import { Link } from 'react-router-dom';
-import { Instagram, ArrowUpRight } from 'lucide-react';
-import CTAButton from './CTAButton';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Instagram, Mail, MessageCircle, ArrowUpRight } from 'lucide-react';
+import { STUDIO_INFO } from '../data/studioData';
+import { PORTFOLIO_CATEGORIES } from '../data/portfolioData';
 
-const TikTokIcon = ({ size = 24 }) => (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+const TikTokIcon = ({ size = 18 }) => (
+    <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+    >
         <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />
     </svg>
 );
 
 const Footer = () => {
     const currentYear = new Date().getFullYear();
+    const location = useLocation();
+    const navigate = useNavigate();
+
+    const handleSectionLink = (sectionId) => {
+        if (sectionId === 'top') {
+            if (location.pathname !== '/') {
+                navigate('/');
+            } else {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            return;
+        }
+        if (location.pathname === '/') {
+            document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+            navigate(`/#${sectionId}`);
+        }
+    };
 
     return (
-        <footer className="relative mt-24 border-t border-white/10 bg-[#020617] pt-16 pb-8 overflow-hidden">
-            {/* Background blobs */}
-            <div className="absolute top-0 right-0 w-96 h-96 bg-plaiz/5 rounded-full blur-[100px] -z-10 translate-x-1/2 -translate-y-1/2" />
-            <div className="absolute bottom-0 left-0 w-96 h-96 bg-slate-800/30 rounded-full blur-[100px] -z-10 -translate-x-1/2 translate-y-1/2" />
-
-            <div className="max-w-7xl mx-auto px-6 md:px-12">
-                <div className="grid grid-cols-1 md:grid-cols-5 gap-12 mb-16">
-                    <div className="md:col-span-2">
-                        <Link to="/" className="text-3xl font-extrabold tracking-tight text-white flex items-center gap-2 mb-6">
-                            <img src="/logo.png" alt="PLAIZ STUDIO" className="w-10 h-10 object-contain drop-shadow-[0_4px_16px_rgba(0,114,255,0.3)]" />
-                            PLAIZ STUDIO
+        <footer className="bg-[#050505] border-t border-white/[0.08] pt-16 pb-10">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 pb-14 border-b border-white/[0.08]">
+                    {/* Brand Column */}
+                    <div className="lg:col-span-4">
+                        <Link
+                            to="/"
+                            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                            className="inline-flex items-center gap-3 mb-4"
+                        >
+                            <img src="/logo.png" alt="Plaiz Design Studio" className="w-7 h-7 object-contain" />
+                            <span className="text-base font-bold tracking-[0.08em] text-white uppercase">
+                                PLAIZ DESIGN STUDIO
+                            </span>
                         </Link>
-                        <p className="text-slate-400 max-w-sm text-lg leading-relaxed mb-6">
-                            Purposeful graphic design that helps brands, businesses, and creators present themselves professionally and get noticed.
+                        <p className="text-sm text-[#8FA3BF] leading-relaxed max-w-sm mb-4">
+                            {STUDIO_INFO.positioning}
                         </p>
-                        <CTAButton type="whatsapp" text="Hire Me" />
+                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#087BFF]">
+                            {STUDIO_INFO.tagline}
+                        </p>
                     </div>
 
-                    <div>
-                        <h4 className="text-white font-semibold mb-6 uppercase tracking-wider text-sm">Navigation</h4>
-                        <ul className="space-y-4">
-                            {['Home', 'Portfolio', 'About'].map((item) => (
-                                <li key={item}>
-                                    <Link
-                                        to={item === 'Home' ? '/' : `/${item.toLowerCase()}`}
-                                        className="text-slate-400 hover:text-plaiz transition-colors inline-flex items-center gap-1 group"
+                    {/* Navigation Links */}
+                    <div className="lg:col-span-2">
+                        <h4 className="text-xs font-semibold uppercase tracking-[0.16em] text-white mb-5">
+                            Navigation
+                        </h4>
+                        <ul className="space-y-3 text-sm">
+                            {[
+                                { label: 'Home', id: 'top' },
+                                { label: 'Portfolio', id: 'portfolio' },
+                                { label: 'Services', id: 'services' },
+                                { label: 'Process', id: 'process' },
+                                { label: 'Contact', id: 'contact' },
+                            ].map((item) => (
+                                <li key={item.label}>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSectionLink(item.id)}
+                                        className="text-[#8FA3BF] hover:text-white transition-colors cursor-pointer"
                                     >
-                                        {item}
-                                        <ArrowUpRight size={14} className="opacity-0 -translate-y-1 translate-x-1 group-hover:opacity-100 group-hover:translate-y-0 group-hover:translate-x-0 transition-all" />
+                                        {item.label}
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+
+                    {/* Portfolio Links */}
+                    <div className="lg:col-span-3">
+                        <h4 className="text-xs font-semibold uppercase tracking-[0.16em] text-white mb-5">
+                            Portfolio
+                        </h4>
+                        <ul className="space-y-3 text-sm">
+                            {PORTFOLIO_CATEGORIES.map((category) => (
+                                <li key={category}>
+                                    <Link
+                                        to={`/portfolio?category=${encodeURIComponent(category)}`}
+                                        className="text-[#8FA3BF] hover:text-white transition-colors inline-flex items-center gap-1 group"
+                                    >
+                                        {category}
+                                        <ArrowUpRight
+                                            size={13}
+                                            className="opacity-0 group-hover:opacity-100 transition-opacity text-[#087BFF]"
+                                        />
                                     </Link>
                                 </li>
                             ))}
                         </ul>
                     </div>
 
-                    <div>
-                        <h4 className="text-white font-semibold mb-6 uppercase tracking-wider text-sm">Legal</h4>
-                        <ul className="space-y-4">
+                    {/* Contact & Socials */}
+                    <div className="lg:col-span-3">
+                        <h4 className="text-xs font-semibold uppercase tracking-[0.16em] text-white mb-5">
+                            Contact &amp; Social
+                        </h4>
+                        <ul className="space-y-3 text-sm mb-6">
                             <li>
-                                <Link to="/terms" className="text-slate-400 hover:text-plaiz transition-colors inline-flex items-center gap-1 group">
-                                    Terms of Service
-                                    <ArrowUpRight size={14} className="opacity-0 -translate-y-1 translate-x-1 group-hover:opacity-100 group-hover:translate-y-0 group-hover:translate-x-0 transition-all" />
-                                </Link>
+                                <a
+                                    href={`mailto:${STUDIO_INFO.contact.email}`}
+                                    className="text-[#8FA3BF] hover:text-white transition-colors inline-flex items-center gap-2"
+                                >
+                                    <Mail size={15} className="text-[#087BFF] shrink-0" />
+                                    {STUDIO_INFO.contact.email}
+                                </a>
                             </li>
                             <li>
-                                <Link to="/privacy" className="text-slate-400 hover:text-plaiz transition-colors inline-flex items-center gap-1 group">
-                                    Privacy Policy
-                                    <ArrowUpRight size={14} className="opacity-0 -translate-y-1 translate-x-1 group-hover:opacity-100 group-hover:translate-y-0 group-hover:translate-x-0 transition-all" />
-                                </Link>
+                                <a
+                                    href={STUDIO_INFO.contact.whatsappBaseUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-[#8FA3BF] hover:text-white transition-colors inline-flex items-center gap-2"
+                                >
+                                    <MessageCircle size={15} className="text-[#087BFF] shrink-0" />
+                                    {STUDIO_INFO.contact.whatsappDisplay}
+                                </a>
                             </li>
                         </ul>
-                    </div>
 
-                    <div>
-                        <h4 className="text-white font-semibold mb-6 uppercase tracking-wider text-sm">Connect</h4>
-                        <div className="flex space-x-4">
-                            <a href="https://www.instagram.com/plaiz.studio?igsh=MXNuYWJvc21xZTVsOA==" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full bg-[#0F172A] border border-white/10 flex items-center justify-center text-slate-300 hover:text-white hover:bg-plaiz/20 hover:border-plaiz/50 transition-all">
-                                <Instagram size={20} />
+                        <div className="flex items-center gap-3">
+                            <a
+                                href={STUDIO_INFO.socials.instagram}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="Plaiz Design Studio on Instagram"
+                                className="w-9 h-9 rounded-md border border-white/10 flex items-center justify-center text-[#C8D5E6] hover:text-white hover:border-[#087BFF]/60 transition-colors"
+                            >
+                                <Instagram size={17} />
                             </a>
-                            <a href="https://www.tiktok.com/@plaiz.studio?_r=1&_d=ehde4379548kd5&sec_uid=MS4wLjABAAAAqMaWcmLFfPVX6lx1tRNvtmJ33YQ5DQM2J3poIBDwXqrhhHgkXPaot7cCzwxrqSoF&share_author_id=7613334716284879892&sharer_language=en&source=h5_m&u_code=f2996e2cekagcf&timestamp=1772797919&user_id=7613334716284879892&sec_user_id=MS4wLjABAAAAqMaWcmLFfPVX6lx1tRNvtmJ33YQ5DQM2J3poIBDwXqrhhHgkXPaot7cCzwxrqSoF&item_author_type=1&utm_source=copy&utm_campaign=client_share&utm_medium=android&share_iid=7606610240909592341&share_link_id=ccedb827-fdbd-4da7-85f2-33b003881ef6&share_app_id=1233&ugbiz_name=ACCOUNT&ug_btm=b8727%2Cb7360&social_share_type=5&enable_checksum=1" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full bg-[#0F172A] border border-white/10 flex items-center justify-center text-slate-300 hover:text-white hover:bg-plaiz/20 hover:border-plaiz/50 transition-all">
-                                <TikTokIcon size={20} />
+                            <a
+                                href={STUDIO_INFO.socials.tiktok}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="Plaiz Design Studio on TikTok"
+                                className="w-9 h-9 rounded-md border border-white/10 flex items-center justify-center text-[#C8D5E6] hover:text-white hover:border-[#087BFF]/60 transition-colors"
+                            >
+                                <TikTokIcon size={17} />
                             </a>
                         </div>
                     </div>
                 </div>
 
-                <div className="pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between text-slate-500 text-sm">
-                    <p>© {currentYear} PLAIZ STUDIO. All rights reserved.</p>
-                    <div className="flex space-x-6 mt-4 md:mt-0">
-                        <Link to="/privacy" className="hover:text-slate-300 transition-colors">Privacy Policy</Link>
-                        <Link to="/terms" className="hover:text-slate-300 transition-colors">Terms of Service</Link>
+                {/* Bottom Bar */}
+                <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#8FA3BF]">
+                    <p>© {currentYear} PLAIZ DESIGN STUDIO. All rights reserved.</p>
+                    <div className="flex items-center gap-6">
+                        <Link to="/privacy" className="hover:text-white transition-colors">
+                            Privacy Policy
+                        </Link>
+                        <Link to="/terms" className="hover:text-white transition-colors">
+                            Terms of Service
+                        </Link>
                     </div>
                 </div>
             </div>

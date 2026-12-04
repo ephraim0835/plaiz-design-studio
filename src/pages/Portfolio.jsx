@@ -1,25 +1,44 @@
+import { useSearchParams, Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import PortfolioGrid from '../components/PortfolioGrid';
-import CTAButton from '../components/CTAButton';
+import { PORTFOLIO_CATEGORIES } from '../data/portfolioData';
 
 const Portfolio = () => {
+    const [searchParams] = useSearchParams();
+    const rawCategory = searchParams.get('category') || 'All Work';
+    const initialFilter = PORTFOLIO_CATEGORIES.includes(rawCategory) ? rawCategory : 'All Work';
+
     return (
-        <div className="pt-32 min-h-screen">
-            <div className="text-center max-w-3xl mx-auto px-6 mb-12">
-                <h1 className="text-5xl md:text-7xl font-extrabold text-white mb-6">Studio <span className="text-transparent bg-clip-text bg-gradient-to-r from-plaiz to-blue-400">Portfolio</span></h1>
-                <p className="text-xl text-slate-300">
-                    A collection of purposeful visual design created for different communication needs. From brand identities to YouTube thumbnails.
+        <div className="pt-28 min-h-screen bg-[#050505]">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pt-8 pb-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#087BFF] mb-3">
+                    Studio Archive
+                </p>
+                <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight uppercase mb-4">
+                    THUMBNAIL PORTFOLIO
+                </h1>
+                <p className="text-base sm:text-lg text-[#8FA3BF] max-w-2xl leading-relaxed">
+                    Concept studies engineered for Finance &amp; Trading, Business, and Technology &amp; AI YouTube creators.
                 </p>
             </div>
 
-            <PortfolioGrid />
+            <PortfolioGrid key={initialFilter} initialFilter={initialFilter} />
 
-            <section className="py-24 text-center px-6">
-                <div className="max-w-2xl mx-auto glass-dark p-12 rounded-3xl border border-white/10">
-                    <h2 className="text-3xl font-bold text-white mb-4">Have something in mind?</h2>
-                    <p className="text-slate-400 mb-8">Send us a message on WhatsApp and let's get started.</p>
-                    <div className="flex flex-col sm:flex-row justify-center gap-4">
-                        <CTAButton type="whatsapp" text="Work With Me" />
-                    </div>
+            <section className="py-16 px-5 sm:px-8 lg:px-12">
+                <div className="max-w-4xl mx-auto rounded-2xl bg-[#071426] border border-white/10 p-8 sm:p-12 text-center">
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-white uppercase mb-3">
+                        Ready for Custom Thumbnails?
+                    </h2>
+                    <p className="text-[#8FA3BF] mb-7 max-w-xl mx-auto">
+                        Share your channel, niche, and upcoming upload schedule to get started.
+                    </p>
+                    <Link
+                        to="/#contact"
+                        className="inline-flex items-center gap-2 bg-[#087BFF] hover:bg-[#0062D1] text-white px-7 py-3.5 rounded-xl font-semibold transition-colors"
+                    >
+                        Start a Project
+                        <ArrowRight size={18} />
+                    </Link>
                 </div>
             </section>
         </div>

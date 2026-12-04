@@ -12,11 +12,11 @@ const Privacy = () => {
                 <p className="text-slate-400 mb-12"><strong>Effective Date:</strong> March 2026</p>
 
                 <div className="prose prose-invert prose-slate max-w-none space-y-8 text-slate-300">
-                    <p>Plaiz Studio respects your privacy and is committed to protecting your personal information.</p>
+                    <p>Plaiz Design Studio respects your privacy and is committed to protecting your personal information.</p>
 
                     <section>
                         <h2 className="text-2xl font-bold text-white mb-4">1. Information We Collect</h2>
-                        <p className="mb-2">Plaiz Studio may collect the following information:</p>
+                        <p className="mb-2">Plaiz Design Studio may collect the following information:</p>
                         <ul className="list-disc pl-5 space-y-2">
                             <li>Name</li>
                             <li>Email address</li>

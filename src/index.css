@@ -1,17 +1,20 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
 
 @theme {
-  /* Official PLAIZ STUDIO Colors */
-  --color-plaiz: #0072FF;
-  --color-plaiz-hover: #0057CC;
-  --color-coral: #FF6B6B;
+  /* Official PLAIZ DESIGN STUDIO Palette */
+  --color-plaiz: #087BFF;
+  --color-plaiz-hover: #0062D1;
+  --color-obsidian: #050505;
+  --color-navy: #071426;
+  --color-navy-surface: #0B1B32;
+  --color-navy-border: #162B47;
+  --color-muted-blue: #8FA3BF;
 
-  /* Core Overrides */
-  --font-sans: "Outfit", sans-serif;
-  --shadow-glass: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+  /* Typography */
+  --font-sans: "Plus Jakarta Sans", "Outfit", sans-serif;
+  --font-display: "Outfit", "Plus Jakarta Sans", sans-serif;
 
-  /* Nullify Purple/Violet to prevent accidental usage */
+  /* Nullify Purple/Violet to keep brand discipline */
   --color-purple-50: transparent;
   --color-purple-100: transparent;
   --color-purple-200: transparent;
@@ -23,58 +26,55 @@
   --color-purple-800: transparent;
   --color-purple-900: transparent;
   --color-purple-950: transparent;
-  /* Strict Theme Colors */
-  --color-slate-950: #020617;
-  /* Primary Background */
-  --color-slate-900: #020617;
-  /* Fallback alias */
-  --color-slate-800: #0F172A;
-  /* Secondary Surfaces */
-  --color-slate-700: #1E293B;
-  /* Lighter Surfaces */
+
+  /* Core Dark Surfaces */
+  --color-slate-950: #050505;
+  --color-slate-900: #050505;
+  --color-slate-800: #071426;
+  --color-slate-700: #11223A;
   --color-slate-50: #FFFFFF;
-  /* Primary Text */
-  --color-slate-300: #CBD5E1;
-  /* Secondary Text */
-  --color-slate-400: #94A3B8;
-  /* Muted Text */
+  --color-slate-300: #C8D5E6;
+  --color-slate-400: #8FA3BF;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
+    background-color: #050505;
   }
 
   body {
-    background-color: #020617;
+    background-color: #050505;
     color: #FFFFFF;
     overflow-x: hidden;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-overflow-scrolling: touch;
-    /* iOS momentum scrolling */
-    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
   }
 }
 
-.glass {
-  background-color: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: var(--shadow-glass);
+.studio-surface {
+  background-color: #071426;
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.glass-dark {
-  background-color: #0F172A;
-  /* Surface Cards */
-  backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: var(--shadow-glass);
+.studio-surface-elevated {
+  background-color: #0B1B32;
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.text-gradient {
-  background-clip: text;
-  color: transparent;
-  background-image: linear-gradient(to right, var(--color-plaiz), var(--color-plaiz-hover));
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #050505;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #162B47;
+  border-radius: 9999px;
 }

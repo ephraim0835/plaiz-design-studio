@@ -31,6 +31,11 @@ const Admin = () => {
     const [newCategoryName, setNewCategoryName] = useState('');
     const [catSaving, setCatSaving] = useState(false);
 
+    // Hero Spotlight state (3 slots: [Lead, Secondary Left, Secondary Right])
+    const [spotlightIds, setSpotlightIds] = useState([101, 105, 109]);
+    const [spotlightSaving, setSpotlightSaving] = useState(false);
+    const [adminCategoryFilter, setAdminCategoryFilter] = useState('studio'); // 'studio' | 'all'
+
     useEffect(() => {
         const loadAllData = async () => {
             try {
@@ -46,19 +51,26 @@ const Admin = () => {
 
                 setProjects(portRes.data || []);
                 setTestimonials(testRes.data || []);
-                setCategories((catRes.data || []).map(c => c.name));
+                const dbCats = (catRes.data || []).map(c => c.name);
+                const mergedCats = Array.from(new Set(['Finance & Trading', 'Business', 'Technology & AI', ...dbCats]));
+                setCategories(mergedCats);
 
-                // Fetch security metrics from Supabase
+                // Fetch security metrics & Hero Spotlight config from Supabase
                 const { data: logs, error: logsError } = await supabase
                     .from('security_logs')
                     .select('*')
-                    .order('timestamp', { ascending: false });
+                    .order('id', { ascending: false });
 
                 if (!logsError && logs) {
+                    const spotlightLog = logs.find(l => l.type === 'hero_spotlight_config');
+                    if (Array.isArray(spotlightLog?.details?.spotlightIds) && spotlightLog.details.spotlightIds.length > 0) {
+                        setSpotlightIds(spotlightLog.details.spotlightIds.slice(0, 3));
+                    }
+
                     const failedLogins = logs.filter(l => l.type === 'login_fail').length;
                     const successLogins = logs.filter(l => l.type === 'login_success').length;
                     const failedAPI = logs.filter(l => l.type === 'api_fail').length;
-                    const uploads = logs.filter(l => l.type.startsWith('upload_')).map(l => ({
+                    const uploads = logs.filter(l => l.type.startsWith('upload_') && !l.type.startsWith('hero_')).map(l => ({
                         ...l,
                         filename: l.details?.filename || l.details?.reason || 'unknown',
                         status: l.type === 'upload_accept' ? 'accepted' : 'rejected'
@@ -93,12 +105,38 @@ const Admin = () => {
         const newId = projects.length > 0 ? Math.max(...projects.map(p => p.id)) + 1 : 1;
         setProjects([{
             id: newId,
-            title: 'New Project',
-            category: 'Branding',
+            title: 'New Thumbnail Project',
+            category: 'Finance & Trading',
             description: '',
             image: '',
             images: []
         }, ...projects]);
+    };
+
+    const handleSetSpotlightSlot = (slotIndex, projectId) => {
+        const numericId = Number(projectId);
+        setSpotlightIds(prev => {
+            const next = [...prev];
+            while (next.length < 3) next.push(projects[0]?.id || 101);
+            next[slotIndex] = numericId;
+            return next;
+        });
+    };
+
+    const handleSaveSpotlight = async () => {
+        setSpotlightSaving(true);
+        try {
+            const { error } = await supabase.from('security_logs').insert([{
+                type: 'hero_spotlight_config',
+                details: { spotlightIds: spotlightIds.map(Number) }
+            }]);
+            if (error) throw error;
+            setToast({ show: true, message: 'Hero Spotlight updated on homepage!', type: 'success' });
+        } catch (err) {
+            setToast({ show: true, message: 'Error saving spotlight: ' + err.message, type: 'error' });
+        }
+        setSpotlightSaving(false);
+        setTimeout(() => setToast(prev => ({ ...prev, show: false })), 4500);
     };
 
     const handleRemove = (id) => {
@@ -513,24 +551,101 @@ const Admin = () => {
                     ))}
                 </div>
 
-                {activeTab === 'portfolio' && (
-                    <div className="space-y-12">
-                        <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-6">
+                {activeTab === 'portfolio' && (() => {
+                    const STUDIO_NICHES = new Set(['Finance & Trading', 'Business', 'Technology & AI']);
+                    const visibleProjects = adminCategoryFilter === 'studio'
+                        ? projects.filter(p => STUDIO_NICHES.has(p.category) || !p.image)
+                        : projects;
+                    const spotlightSlotLabels = ['Lead Hero (Large Top)', 'Spotlight #2 (Bottom Left)', 'Spotlight #3 (Bottom Right)'];
+
+                    return (
+                    <div className="space-y-10">
+                        {/* Hero Spotlight Selector */}
+                        <div className="bg-[#0F172A] border border-plaiz/30 rounded-2xl p-6">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                                <div>
+                                    <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                                        <Star size={18} className="text-plaiz fill-plaiz" />
+                                        Hero Spotlight Selector
+                                    </h2>
+                                    <p className="text-slate-400 text-sm mt-1">
+                                        Choose which 3 thumbnail projects appear in the homepage hero section.
+                                    </p>
+                                </div>
+                                <button
+                                    onClick={handleSaveSpotlight}
+                                    disabled={spotlightSaving}
+                                    className="inline-flex items-center gap-2 bg-plaiz hover:bg-plaiz-hover text-white px-5 py-2.5 rounded-xl font-medium text-sm transition-all disabled:opacity-50 shrink-0 cursor-pointer"
+                                >
+                                    <Save size={16} />
+                                    {spotlightSaving ? 'Saving...' : 'Save Spotlight'}
+                                </button>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                {[0, 1, 2].map((slotIdx) => {
+                                    const currentId = spotlightIds[slotIdx];
+                                    const matched = projects.find(p => Number(p.id) === Number(currentId));
+                                    return (
+                                        <div key={slotIdx} className="bg-[#020617] border border-white/10 rounded-xl p-3 space-y-3">
+                                            <div className="text-[11px] font-semibold uppercase tracking-wider text-plaiz">
+                                                {spotlightSlotLabels[slotIdx]}
+                                            </div>
+                                            <div className="aspect-video w-full rounded-lg overflow-hidden bg-slate-900 border border-white/10">
+                                                {matched?.image ? (
+                                                    <img src={matched.image} alt={matched.title} className="w-full h-full object-cover" />
+                                                ) : (
+                                                    <div className="w-full h-full flex items-center justify-center text-xs text-slate-500">
+                                                        No image selected
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <select
+                                                value={currentId || ''}
+                                                onChange={(e) => handleSetSpotlightSlot(slotIdx, e.target.value)}
+                                                className="w-full bg-[#0F172A] border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:border-plaiz outline-none"
+                                            >
+                                                {projects.filter(p => p.image).map(p => (
+                                                    <option key={p.id} value={p.id}>
+                                                        [{p.category}] {p.title}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-6">
                             <div>
                                 <h2 className="text-2xl font-bold text-white mb-2">Portfolio Projects</h2>
-                                <p className="text-slate-400">Add, edit, or remove your featured work.</p>
+                                <div className="flex items-center gap-2 mt-2">
+                                    <button
+                                        onClick={() => setAdminCategoryFilter('studio')}
+                                        className={`px-3 py-1 rounded-lg text-xs font-medium cursor-pointer ${adminCategoryFilter === 'studio' ? 'bg-plaiz text-white' : 'bg-[#0F172A] text-slate-400 hover:text-white'}`}
+                                    >
+                                        Thumbnail Niches ({projects.filter(p => STUDIO_NICHES.has(p.category) || !p.image).length})
+                                    </button>
+                                    <button
+                                        onClick={() => setAdminCategoryFilter('all')}
+                                        className={`px-3 py-1 rounded-lg text-xs font-medium cursor-pointer ${adminCategoryFilter === 'all' ? 'bg-plaiz text-white' : 'bg-[#0F172A] text-slate-400 hover:text-white'}`}
+                                    >
+                                        All Archive ({projects.length})
+                                    </button>
+                                </div>
                             </div>
                             <div className="flex items-center gap-4">
                                 <button
                                     onClick={handleAdd}
-                                    className="flex items-center gap-2 bg-[#0F172A] border border-white/10 hover:border-white/30 text-white px-5 py-2.5 rounded-xl transition-all font-medium text-sm"
+                                    className="flex items-center gap-2 bg-[#0F172A] border border-white/10 hover:border-white/30 text-white px-5 py-2.5 rounded-xl transition-all font-medium text-sm cursor-pointer"
                                 >
                                     <Plus size={18} /> Add Project
                                 </button>
                                 <button
                                     onClick={handleSave}
                                     disabled={saving}
-                                    className="flex items-center gap-2 bg-plaiz hover:bg-plaiz-hover text-white px-6 py-2.5 rounded-xl transition-all font-medium text-sm shadow-lg shadow-plaiz/20 disabled:opacity-50"
+                                    className="flex items-center gap-2 bg-plaiz hover:bg-plaiz-hover text-white px-6 py-2.5 rounded-xl transition-all font-medium text-sm shadow-lg shadow-plaiz/20 disabled:opacity-50 cursor-pointer"
                                 >
                                     <Save size={18} /> {saving ? (statusText || 'Saving...') : 'Save Changes'}
                                 </button>
@@ -538,7 +653,7 @@ const Admin = () => {
                         </div>
 
                         <div className="space-y-6">
-                            {projects.map((project) => (
+                            {visibleProjects.map((project) => (
                                 <motion.div
                                     key={project.id}
                                     initial={{ opacity: 0, y: 10 }}
@@ -547,49 +662,50 @@ const Admin = () => {
                                 >
                                     <button
                                         onClick={() => handleRemove(project.id)}
-                                        className="absolute top-4 right-4 text-slate-500 hover:text-red-400 bg-black/20 p-2 rounded-lg opacity-100 transition-all z-10"
+                                        className="absolute top-4 right-4 text-slate-500 hover:text-red-400 bg-black/20 p-2 rounded-lg opacity-100 transition-all z-10 cursor-pointer"
                                     >
                                         <Trash2 size={18} />
                                     </button>
 
-                                    {/* Image Uploader */}
+                                    {/* Image Uploader (16:9 Thumbnails) */}
                                     <div className="w-full md:w-1/3 shrink-0">
-                                        <div className="grid grid-cols-2 gap-3 mb-3">
+                                        <div className="grid grid-cols-1 gap-3 mb-3">
                                             {project.images && project.images.map((imgUrl, idx) => (
-                                                <div key={`saved-${idx}`} className={`relative group/thumb border rounded-xl overflow-hidden aspect-square bg-[#020617] ${project.image === imgUrl ? 'border-plaiz ring-1 ring-plaiz' : 'border-white/10'}`}>
+                                                <div key={`saved-${idx}`} className={`relative group/thumb border rounded-xl overflow-hidden aspect-video bg-[#020617] ${project.image === imgUrl ? 'border-plaiz ring-1 ring-plaiz' : 'border-white/10'}`}>
                                                     <img
                                                         src={imgUrl}
                                                         alt=""
                                                         className="w-full h-full object-cover"
                                                         onError={(e) => {
-                                                            e.target.src = 'https://via.placeholder.com/200?text=MISSING+IMAGE';
+                                                            e.target.src = 'https://via.placeholder.com/640x360?text=MISSING+IMAGE';
                                                             e.target.className = 'w-full h-full object-cover opacity-20';
                                                         }}
                                                     />
                                                     <button
                                                         onClick={() => handleRemoveImage(project.id, idx, false)}
-                                                        className="absolute top-1 right-1 bg-red-500/80 text-white w-6 h-6 rounded-md opacity-0 group-hover/thumb:opacity-100 transition-opacity flex items-center justify-center"
+                                                        className="absolute top-2 right-2 bg-red-500/80 text-white w-6 h-6 rounded-md opacity-0 group-hover/thumb:opacity-100 transition-opacity flex items-center justify-center cursor-pointer"
                                                     >
                                                         <X size={14} />
                                                     </button>
                                                 </div>
                                             ))}
                                             {project.previewImages && project.previewImages.map((imgUrl, idx) => (
-                                                <div key={`preview-${idx}`} className={`relative group/thumb border-2 border-dashed border-plaiz/30 rounded-xl overflow-hidden aspect-square bg-[#020617] ${project.image === imgUrl ? 'ring-2 ring-plaiz' : ''}`}>
+                                                <div key={`preview-${idx}`} className={`relative group/thumb border-2 border-dashed border-plaiz/30 rounded-xl overflow-hidden aspect-video bg-[#020617] ${project.image === imgUrl ? 'ring-2 ring-plaiz' : ''}`}>
                                                     <img src={imgUrl} alt="" className="w-full h-full object-cover opacity-50" />
                                                     <div className="absolute inset-0 flex items-center justify-center">
-                                                        <span className="text-[8px] bg-plaiz text-white px-1 rounded">PREVIEW</span>
+                                                        <span className="text-[10px] bg-plaiz text-white px-2 py-0.5 rounded">PREVIEW</span>
                                                     </div>
                                                     <button
                                                         onClick={() => handleRemoveImage(project.id, idx, true)}
-                                                        className="absolute top-1 right-1 bg-red-500/80 text-white w-6 h-6 rounded-md flex items-center justify-center"
+                                                        className="absolute top-2 right-2 bg-red-500/80 text-white w-6 h-6 rounded-md flex items-center justify-center cursor-pointer"
                                                     >
                                                         <X size={14} />
                                                     </button>
                                                 </div>
                                             ))}
-                                            <label className="relative aspect-square rounded-xl overflow-hidden bg-[#020617] border-2 border-dashed border-white/10 hover:border-plaiz/50 transition-colors cursor-pointer flex flex-col items-center justify-center text-slate-500 hover:text-plaiz">
-                                                <Plus size={24} />
+                                            <label className="relative aspect-video rounded-xl overflow-hidden bg-[#020617] border-2 border-dashed border-white/10 hover:border-plaiz/50 transition-colors cursor-pointer flex flex-col items-center justify-center text-slate-500 hover:text-plaiz gap-1">
+                                                <Plus size={22} />
+                                                <span className="text-xs">Upload 16:9 Thumbnail</span>
                                                 <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => handleImageUpload(project.id, e.target.files)} />
                                             </label>
                                         </div>
@@ -597,7 +713,7 @@ const Admin = () => {
 
                                     {/* Details */}
                                     <div className="w-full space-y-4">
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pr-8">
                                             <input
                                                 value={project.title}
                                                 onChange={(e) => handleChange(project.id, 'title', e.target.value)}
@@ -618,12 +734,38 @@ const Admin = () => {
                                             className="w-full bg-[#020617] border border-white/10 rounded-xl px-4 py-3 text-white focus:border-plaiz outline-none h-24 resize-none"
                                             placeholder="Description"
                                         />
+
+                                        {/* Quick Spotlight Assignment */}
+                                        {project.image && (
+                                            <div className="flex flex-wrap items-center gap-2 pt-1">
+                                                <span className="text-xs text-slate-400 mr-1">Hero Spotlight:</span>
+                                                {[0, 1, 2].map((slotIdx) => {
+                                                    const isAssigned = Number(spotlightIds[slotIdx]) === Number(project.id);
+                                                    const labels = ['Slot #1 (Lead)', 'Slot #2', 'Slot #3'];
+                                                    return (
+                                                        <button
+                                                            key={slotIdx}
+                                                            type="button"
+                                                            onClick={() => handleSetSpotlightSlot(slotIdx, project.id)}
+                                                            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                                                                isAssigned
+                                                                    ? 'bg-plaiz text-white'
+                                                                    : 'bg-[#020617] text-slate-300 border border-white/10 hover:border-plaiz/60'
+                                                            }`}
+                                                        >
+                                                            {isAssigned ? `✓ ${labels[slotIdx]}` : `Set ${labels[slotIdx]}`}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
                                     </div>
                                 </motion.div>
                             ))}
                         </div>
                     </div>
-                )}
+                    );
+                })()}
 
                 {activeTab === 'testimonials' && (
                     <div className="space-y-8">
