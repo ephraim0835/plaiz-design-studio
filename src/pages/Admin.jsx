@@ -52,7 +52,7 @@ const Admin = () => {
                 setProjects(portRes.data || []);
                 setTestimonials(testRes.data || []);
                 const dbCats = (catRes.data || []).map(c => c.name);
-                const mergedCats = Array.from(new Set(['Finance & Trading', 'Business', 'Technology & AI', ...dbCats]));
+                const mergedCats = Array.from(new Set(['Finance & Trading', 'Business & Entrepreneurship', 'Technology & AI', ...dbCats]));
                 setCategories(mergedCats);
 
                 // Fetch security metrics & Hero Spotlight config from Supabase
@@ -552,7 +552,7 @@ const Admin = () => {
                 </div>
 
                 {activeTab === 'portfolio' && (() => {
-                    const STUDIO_NICHES = new Set(['Finance & Trading', 'Business', 'Technology & AI']);
+                    const STUDIO_NICHES = new Set(['Finance & Trading', 'Business & Entrepreneurship', 'Business', 'Technology & AI']);
                     const visibleProjects = adminCategoryFilter === 'studio'
                         ? projects.filter(p => STUDIO_NICHES.has(p.category) || !p.image)
                         : projects;

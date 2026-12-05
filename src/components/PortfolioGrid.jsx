@@ -4,7 +4,15 @@ import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { CONCEPT_PORTFOLIO, PORTFOLIO_CATEGORIES } from '../data/portfolioData';
 
-const VALID_NICHES = new Set(['Finance & Trading', 'Business', 'Technology & AI']);
+const VALID_NICHES = new Set([
+    'Finance & Trading',
+    'Business & Entrepreneurship',
+    'Business',
+    'Technology & AI',
+]);
+
+const normalizeCategory = (category) =>
+    category === 'Business' ? 'Business & Entrepreneurship' : category;
 
 const thumbUrl = (url) => url;
 
@@ -29,6 +37,7 @@ const parseProjectRow = (row) => {
 
     return {
         ...row,
+        category: normalizeCategory(row.category),
         image: row.image || row.images?.[0] || '',
         description: cleanDesc,
         creativeDirection,
@@ -158,7 +167,7 @@ const PortfolioGrid = ({ initialFilter = 'All Work', controlledCategory, onCateg
                                     role="tab"
                                     aria-selected={isSelected}
                                     onClick={() => setActiveFilter(category)}
-                                    className={`px-4 py-2 rounded-md text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                                    className={`min-h-[42px] px-4 py-2 rounded-md text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                                         isSelected
                                             ? 'bg-[#087BFF] text-white'
                                             : 'text-[#8FA3BF] hover:text-white border border-white/[0.08] hover:border-white/20'
@@ -172,60 +181,47 @@ const PortfolioGrid = ({ initialFilter = 'All Work', controlledCategory, onCateg
                 </div>
 
                 {/* Large-Format 16:9 Portfolio Grid */}
-                <motion.div
-                    layout
-                    className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-12"
-                >
-                    <AnimatePresence mode="popLayout">
-                        {filteredProjects.map((project) => (
-                            <motion.article
-                                layout
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                exit={{ opacity: 0 }}
-                                transition={{ duration: 0.2 }}
-                                key={project.id}
-                                className="group"
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-12">
+                    {filteredProjects.map((project) => (
+                        <article key={project.id} className="group">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setSelectedProject(project);
+                                    setCurrentImageIndex(0);
+                                }}
+                                className="block w-full text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#087BFF] rounded-lg"
                             >
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setSelectedProject(project);
-                                        setCurrentImageIndex(0);
-                                    }}
-                                    className="block w-full text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#087BFF] rounded-lg"
-                                >
-                                    <div className="aspect-video w-full overflow-hidden rounded-lg bg-[#071426]">
-                                        <img
-                                            src={thumbUrl(project.image, 1000, 85)}
-                                            alt={`${project.title} — ${project.category} YouTube thumbnail`}
-                                            width={1280}
-                                            height={720}
-                                            loading="lazy"
-                                            decoding="async"
-                                            onError={(e) => {
-                                                if (project.image && e.target.src !== project.image) {
-                                                    e.target.src = project.image;
-                                                }
-                                            }}
-                                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-                                        />
-                                    </div>
-                                </button>
-
-                                <div className="mt-3.5 flex items-baseline justify-between gap-4">
-                                    <h3 className="text-base sm:text-lg font-bold text-white tracking-tight group-hover:text-[#087BFF] transition-colors">
-                                        {project.title}
-                                    </h3>
-                                    <span className="text-xs text-[#8FA3BF] shrink-0">
-                                        {project.category}
-                                        {project.isConcept ? ' · Concept' : ''}
-                                    </span>
+                                <div className="aspect-video w-full overflow-hidden rounded-lg bg-[#071426]">
+                                    <img
+                                        src={thumbUrl(project.image, 1000, 85)}
+                                        alt={`${project.title} — ${project.category} YouTube thumbnail`}
+                                        width={1280}
+                                        height={720}
+                                        loading="lazy"
+                                        decoding="async"
+                                        onError={(e) => {
+                                            if (project.image && e.target.src !== project.image) {
+                                                e.target.src = project.image;
+                                            }
+                                        }}
+                                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                                    />
                                 </div>
-                            </motion.article>
-                        ))}
-                    </AnimatePresence>
-                </motion.div>
+                            </button>
+
+                            <div className="mt-3.5 flex items-baseline justify-between gap-4">
+                                <h3 className="text-base sm:text-lg font-bold text-white tracking-tight group-hover:text-[#087BFF] transition-colors">
+                                    {project.title}
+                                </h3>
+                                <span className="text-xs text-[#8FA3BF] shrink-0">
+                                    {project.category}
+                                    {project.isConcept ? ' · Concept Study' : ''}
+                                </span>
+                            </div>
+                        </article>
+                    ))}
+                </div>
 
                 {filteredProjects.length === 0 && (
                     <div className="py-20 text-center text-[#8FA3BF] border-t border-white/[0.08]">

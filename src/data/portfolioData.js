@@ -1,14 +1,12 @@
 // Concept Portfolio Data for PLAIZ DESIGN STUDIO
 // ---------------------------------------------------------------------------
 // Replace any image in `/public/portfolio/` with your own 1280x720 (16:9)
-// asset or update the `image` field below to add/swap portfolio pieces.
-// Real client projects added via `/admin` (Supabase) in these categories
-// are also automatically supported.
+// asset or manage projects directly through `/admin` (Supabase).
 
 export const PORTFOLIO_CATEGORIES = [
     'All Work',
     'Finance & Trading',
-    'Business',
+    'Business & Entrepreneurship',
     'Technology & AI',
 ];
 
@@ -45,7 +43,7 @@ export const CONCEPT_PORTFOLIO = [
         category: 'Finance & Trading',
         creativeDirection: 'Investigative Paper Dossier',
         description:
-            'Warm editorial contract dossier with a highlighted clause and crimson stamp paired with stark serif-free headline contrast.',
+            'Warm editorial contract dossier with a highlighted clause and crimson stamp paired with stark headline contrast.',
         image: '/portfolio/finance-prop-firms.jpg',
         isConcept: true,
         featuredInHero: false,
@@ -63,15 +61,15 @@ export const CONCEPT_PORTFOLIO = [
         featuredInHero: false,
     },
 
-    // ─── BUSINESS ─────────────────────────────────────────────────────────
+    // ─── BUSINESS & ENTREPRENEURSHIP ──────────────────────────────────────
     {
         id: 'concept-business-1',
         title: 'How I Built a $1M Business',
         hookText: 'FROM ZERO',
-        category: 'Business',
+        category: 'Business & Entrepreneurship',
         creativeDirection: 'Architectural Case Study',
         description:
-            'Executive portrait framed against twilight glass architecture with a clean stepped growth line and structured pill badge.',
+            'Executive portrait framed against twilight architecture with a clean stepped growth line and structured pill badge.',
         image: '/portfolio/business-from-zero.jpg',
         isConcept: true,
         featuredInHero: true,
@@ -80,7 +78,7 @@ export const CONCEPT_PORTFOLIO = [
         id: 'concept-business-2',
         title: 'The Business Nobody Talks About',
         hookText: 'HIDDEN BUSINESS',
-        category: 'Business',
+        category: 'Business & Entrepreneurship',
         creativeDirection: 'Industrial Amber Schematic',
         description:
             'Isometric B2B supply-network schematic in warm amber and slate balanced with bold left-aligned editorial typography.',
@@ -92,7 +90,7 @@ export const CONCEPT_PORTFOLIO = [
         id: 'concept-business-3',
         title: 'Why Most Startups Fail',
         hookText: 'WHY THEY FAIL',
-        category: 'Business',
+        category: 'Business & Entrepreneurship',
         creativeDirection: 'Swiss Paper Editorial',
         description:
             'Cream-paper editorial composition featuring a tipping vermilion bar structure and disciplined negative space.',
@@ -104,7 +102,7 @@ export const CONCEPT_PORTFOLIO = [
         id: 'concept-business-4',
         title: 'I Quit My 9–5',
         hookText: 'I QUIT',
-        category: 'Business',
+        category: 'Business & Entrepreneurship',
         creativeDirection: 'Split Daylight Narrative',
         description:
             'Struck-through dark corporate calendar blocks separated by a warm orange divider from daylight white space.',
@@ -121,7 +119,7 @@ export const CONCEPT_PORTFOLIO = [
         category: 'Technology & AI',
         creativeDirection: 'Studio Hardware & Creator',
         description:
-            'Rim-lit creator portrait paired with a clean matte monitor waveform and disciplined upper-right typography.',
+            'Studio-lit creator portrait paired with a clean matte monitor waveform and disciplined upper-right typography.',
         image: '/portfolio/tech-ai-changed-it.jpg',
         isConcept: true,
         featuredInHero: true,

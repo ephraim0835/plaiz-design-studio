@@ -71,14 +71,14 @@ const Hero = () => {
                         </h1>
 
                         <p className="text-base sm:text-lg text-[#8FA3BF] leading-relaxed max-w-lg mb-8">
-                            Strategic, high-impact YouTube thumbnails tailored to each creator’s niche, audience, and video narrative — helping serious channels earn attention.
+                            High-impact YouTube thumbnail design tailored to your content, your audience and your channel’s identity.
                         </p>
 
                         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 mb-10">
                             <button
                                 type="button"
                                 onClick={() => scrollToSection('portfolio')}
-                                className="inline-flex items-center justify-center gap-2.5 bg-[#087BFF] hover:bg-[#0062D1] text-white px-7 py-3.5 rounded-md font-semibold text-sm sm:text-base transition-colors cursor-pointer"
+                                className="min-h-[48px] inline-flex items-center justify-center gap-2.5 bg-[#087BFF] hover:bg-[#0062D1] text-white px-7 py-3.5 rounded-md font-semibold text-sm sm:text-base transition-colors cursor-pointer"
                             >
                                 Explore Our Work
                                 <ArrowRight size={17} />
@@ -87,9 +87,9 @@ const Hero = () => {
                             <button
                                 type="button"
                                 onClick={() => scrollToSection('contact')}
-                                className="inline-flex items-center justify-center gap-2 text-white hover:text-[#087BFF] border border-white/15 hover:border-white/35 px-7 py-3.5 rounded-md font-semibold text-sm sm:text-base transition-colors cursor-pointer"
+                                className="min-h-[48px] inline-flex items-center justify-center gap-2 text-white hover:text-[#087BFF] border border-white/15 hover:border-white/35 px-7 py-3.5 rounded-md font-semibold text-sm sm:text-base transition-colors cursor-pointer"
                             >
-                                Start a Project
+                                Work With Us
                             </button>
                         </div>
 
@@ -99,7 +99,7 @@ const Hero = () => {
                             </span>
                             <span>Finance &amp; Trading</span>
                             <span aria-hidden="true">·</span>
-                            <span>Business</span>
+                            <span>Business &amp; Entrepreneurship</span>
                             <span aria-hidden="true">·</span>
                             <span>Technology &amp; AI</span>
                         </div>

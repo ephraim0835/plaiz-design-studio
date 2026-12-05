@@ -18,7 +18,7 @@ const Portfolio = () => {
                     THUMBNAIL PORTFOLIO
                 </h1>
                 <p className="text-base sm:text-lg text-[#8FA3BF] max-w-2xl leading-relaxed">
-                    Concept studies engineered for Finance &amp; Trading, Business, and Technology &amp; AI YouTube creators.
+                    Concept studies engineered for Finance &amp; Trading, Business &amp; Entrepreneurship, and Technology &amp; AI YouTube creators.
                 </p>
             </div>
 

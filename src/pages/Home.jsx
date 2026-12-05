@@ -5,6 +5,7 @@ import PortfolioGrid from '../components/PortfolioGrid';
 import SpecialtiesSection from '../components/SpecialtiesSection';
 import WhyPlaizSection from '../components/WhyPlaizSection';
 import ProcessSection from '../components/ProcessSection';
+import WorkingStandardsSection from '../components/WorkingStandardsSection';
 import ContactSection from '../components/ContactSection';
 
 const Home = () => {
@@ -30,6 +31,7 @@ const Home = () => {
             <SpecialtiesSection onSelectNiche={(category) => setPortfolioFilter(category)} />
             <WhyPlaizSection />
             <ProcessSection />
+            <WorkingStandardsSection />
             <ContactSection />
         </div>
     );
