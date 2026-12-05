@@ -1,14 +1,26 @@
-// Concept Portfolio Data for PLAIZ DESIGN STUDIO
+// Portfolio Categories & Concept Portfolio Data for PLAIZ DESIGN STUDIO
 // ---------------------------------------------------------------------------
 // Replace any image in `/public/portfolio/` with your own 1280x720 (16:9)
 // asset or manage projects directly through `/admin` (Supabase).
 
-export const PORTFOLIO_CATEGORIES = [
-    'All Work',
+export const STUDIO_CATEGORIES = [
     'Finance & Trading',
     'Business & Entrepreneurship',
     'Technology & AI',
+    'Gaming',
+    'Education & Self-Improvement',
+    'Podcasts & Commentary',
+    'Lifestyle & Travel',
+    'Fitness & Health',
+    'Entertainment',
 ];
+
+export const PORTFOLIO_CATEGORIES = ['All Work', ...STUDIO_CATEGORIES];
+
+export const CATEGORY_DESCRIPTIONS = {
+    Entertainment:
+        'YouTube thumbnails for celebrity news, pop culture, movies, TV commentary, reactions, internet trends, comedy and entertainment creators.',
+};
 
 export const CONCEPT_PORTFOLIO = [
     // ─── FINANCE & TRADING ────────────────────────────────────────────────

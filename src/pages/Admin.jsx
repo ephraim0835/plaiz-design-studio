@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Save, Plus, Trash2, Image as ImageIcon, AlertCircle, X, Eye, EyeOff, Star, MessageSquare, Tag, Edit2, Check } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { STUDIO_CATEGORIES } from '../data/portfolioData';
 
 const Admin = () => {
     const [projects, setProjects] = useState([]);
@@ -52,7 +53,7 @@ const Admin = () => {
                 setProjects(portRes.data || []);
                 setTestimonials(testRes.data || []);
                 const dbCats = (catRes.data || []).map(c => c.name);
-                const mergedCats = Array.from(new Set(['Finance & Trading', 'Business & Entrepreneurship', 'Technology & AI', ...dbCats]));
+                const mergedCats = Array.from(new Set([...STUDIO_CATEGORIES, ...dbCats]));
                 setCategories(mergedCats);
 
                 // Fetch security metrics & Hero Spotlight config from Supabase
@@ -552,7 +553,7 @@ const Admin = () => {
                 </div>
 
                 {activeTab === 'portfolio' && (() => {
-                    const STUDIO_NICHES = new Set(['Finance & Trading', 'Business & Entrepreneurship', 'Business', 'Technology & AI']);
+                    const STUDIO_NICHES = new Set([...STUDIO_CATEGORIES, 'Business', ...categories]);
                     const visibleProjects = adminCategoryFilter === 'studio'
                         ? projects.filter(p => STUDIO_NICHES.has(p.category) || !p.image)
                         : projects;
@@ -606,7 +607,7 @@ const Admin = () => {
                                                 className="w-full bg-[#0F172A] border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:border-plaiz outline-none"
                                             >
                                                 {projects
-                                                    .filter(p => p.image && STUDIO_NICHES.has(p.category))
+                                                    .filter(p => p.image && new Set([...STUDIO_CATEGORIES, 'Business']).has(p.category))
                                                     .map(p => (
                                                         <option key={p.id} value={p.id}>
                                                             [{p.category}] {p.title}

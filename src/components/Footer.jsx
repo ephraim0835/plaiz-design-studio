@@ -44,7 +44,7 @@ const Footer = () => {
             <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 pb-14 border-b border-white/[0.08]">
                     {/* Brand Column */}
-                    <div className="lg:col-span-4">
+                    <div className="lg:col-span-3">
                         <Link
                             to="/"
                             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
@@ -90,11 +90,11 @@ const Footer = () => {
                     </div>
 
                     {/* Portfolio Links */}
-                    <div className="lg:col-span-3">
+                    <div className="lg:col-span-4">
                         <h4 className="text-xs font-semibold uppercase tracking-[0.16em] text-white mb-5">
                             Portfolio
                         </h4>
-                        <ul className="space-y-3 text-sm">
+                        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 text-sm">
                             {PORTFOLIO_CATEGORIES.map((category) => (
                                 <li key={category}>
                                     <Link

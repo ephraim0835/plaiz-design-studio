@@ -2,14 +2,12 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { CONCEPT_PORTFOLIO, PORTFOLIO_CATEGORIES } from '../data/portfolioData';
-
-const VALID_NICHES = new Set([
-    'Finance & Trading',
-    'Business & Entrepreneurship',
-    'Business',
-    'Technology & AI',
-]);
+import {
+    STUDIO_CATEGORIES,
+    PORTFOLIO_CATEGORIES,
+    CATEGORY_DESCRIPTIONS,
+    CONCEPT_PORTFOLIO,
+} from '../data/portfolioData';
 
 const normalizeCategory = (category) =>
     category === 'Business' ? 'Business & Entrepreneurship' : category;
@@ -47,11 +45,12 @@ const parseProjectRow = (row) => {
 };
 
 const PortfolioGrid = ({ initialFilter = 'All Work', controlledCategory, onCategoryChange }) => {
+    const [categories, setCategories] = useState(PORTFOLIO_CATEGORIES);
     const [internalFilter, setInternalFilter] = useState(
         PORTFOLIO_CATEGORIES.includes(initialFilter) ? initialFilter : 'All Work'
     );
     const activeFilter =
-        controlledCategory && PORTFOLIO_CATEGORIES.includes(controlledCategory)
+        controlledCategory && categories.includes(controlledCategory)
             ? controlledCategory
             : internalFilter;
 
@@ -69,18 +68,34 @@ const PortfolioGrid = ({ initialFilter = 'All Work', controlledCategory, onCateg
     useEffect(() => {
         const fetchSupabaseThumbnails = async () => {
             try {
-                const { data, error } = await supabase
-                    .from('portfolio')
-                    .select('*')
-                    .order('id', { ascending: true });
+                const [{ data: portRows, error: portErr }, { data: catRows, error: catErr }] =
+                    await Promise.all([
+                        supabase.from('portfolio').select('*').order('id', { ascending: true }),
+                        supabase.from('categories').select('name').order('id', { ascending: true }),
+                    ]);
 
-                if (!error && Array.isArray(data)) {
-                    const matched = data
-                        .filter((item) => VALID_NICHES.has(item.category))
+                const dbCatNames =
+                    !catErr && Array.isArray(catRows)
+                        ? catRows.map((c) => normalizeCategory(c.name)).filter(Boolean)
+                        : [];
+
+                const orderedCats = Array.from(
+                    new Set(['All Work', ...STUDIO_CATEGORIES, ...dbCatNames])
+                );
+                setCategories(orderedCats);
+
+                const allowedNiches = new Set([
+                    ...STUDIO_CATEGORIES,
+                    'Business',
+                    ...dbCatNames,
+                ]);
+
+                if (!portErr && Array.isArray(portRows)) {
+                    const matched = portRows
+                        .filter((item) => allowedNiches.has(item.category))
                         .map(parseProjectRow);
 
                     if (matched.length > 0) {
-                        // Place newly uploaded projects (non-concept or ID > 112) first, keeping concept showcase order clean
                         const newlyAdded = matched
                             .filter((p) => !p.isConcept || Number(p.id) > 112)
                             .sort((a, b) => Number(b.id) - Number(a.id));
@@ -135,11 +150,14 @@ const PortfolioGrid = ({ initialFilter = 'All Work', controlledCategory, onCateg
             ? projects
             : projects.filter((p) => p.category === activeFilter);
 
+    const activeDescription =
+        activeFilter !== 'All Work' ? CATEGORY_DESCRIPTIONS[activeFilter] : '';
+
     return (
         <section className="py-20 lg:py-28 bg-[#050505]" id="portfolio">
             <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
                 {/* Editorial Header & Filters */}
-                <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-10 mb-12 border-b border-white/[0.08]">
+                <div className="pb-10 mb-12 border-b border-white/[0.08] space-y-8">
                     <div className="max-w-2xl">
                         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#087BFF] mb-3">
                             Selected Work
@@ -148,17 +166,18 @@ const PortfolioGrid = ({ initialFilter = 'All Work', controlledCategory, onCateg
                             DESIGN THAT DEMANDS ATTENTION.
                         </h2>
                         <p className="text-base sm:text-lg text-[#8FA3BF] leading-relaxed">
-                            Every creator has a different audience. Every thumbnail deserves a different creative direction.
+                            {activeDescription ||
+                                'Every creator has a different audience. Every thumbnail deserves a different creative direction.'}
                         </p>
                     </div>
 
-                    {/* Clean Minimal Category Tabs */}
+                    {/* Clean Minimal Category Tabs (All 10 Filters) */}
                     <div
-                        className="flex flex-wrap items-center gap-2 sm:gap-3"
+                        className="flex flex-wrap items-center gap-2 sm:gap-2.5"
                         role="tablist"
                         aria-label="Portfolio niche filters"
                     >
-                        {PORTFOLIO_CATEGORIES.map((category) => {
+                        {categories.map((category) => {
                             const isSelected = activeFilter === category;
                             return (
                                 <button
@@ -167,7 +186,7 @@ const PortfolioGrid = ({ initialFilter = 'All Work', controlledCategory, onCateg
                                     role="tab"
                                     aria-selected={isSelected}
                                     onClick={() => setActiveFilter(category)}
-                                    className={`min-h-[42px] px-4 py-2 rounded-md text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                                    className={`min-h-[40px] px-3.5 sm:px-4 py-2 rounded-md text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                                         isSelected
                                             ? 'bg-[#087BFF] text-white'
                                             : 'text-[#8FA3BF] hover:text-white border border-white/[0.08] hover:border-white/20'
@@ -194,7 +213,7 @@ const PortfolioGrid = ({ initialFilter = 'All Work', controlledCategory, onCateg
                             >
                                 <div className="aspect-video w-full overflow-hidden rounded-lg bg-[#071426]">
                                     <img
-                                        src={thumbUrl(project.image, 1000, 85)}
+                                        src={thumbUrl(project.image)}
                                         alt={`${project.title} — ${project.category} YouTube thumbnail`}
                                         width={1280}
                                         height={720}
@@ -224,8 +243,15 @@ const PortfolioGrid = ({ initialFilter = 'All Work', controlledCategory, onCateg
                 </div>
 
                 {filteredProjects.length === 0 && (
-                    <div className="py-20 text-center text-[#8FA3BF] border-t border-white/[0.08]">
-                        <p className="text-base">No projects in this niche yet.</p>
+                    <div className="py-16 text-center text-[#8FA3BF] border-t border-white/[0.08]">
+                        <p className="text-base text-white font-semibold mb-2">
+                            No {activeFilter} thumbnails published yet.
+                        </p>
+                        {activeDescription && (
+                            <p className="text-sm text-[#8FA3BF] max-w-xl mx-auto">
+                                {activeDescription}
+                            </p>
+                        )}
                     </div>
                 )}
 
