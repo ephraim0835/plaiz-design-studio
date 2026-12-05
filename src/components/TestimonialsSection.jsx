@@ -1,32 +1,26 @@
 import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
 import { supabase } from '../lib/supabase';
-
-const AVATAR_COLORS = [
-    'bg-plaiz/20 text-plaiz',
-    'bg-blue-500/20 text-blue-400',
-    'bg-amber-500/20 text-amber-400',
-    'bg-emerald-500/20 text-emerald-400',
-    'bg-purple-500/20 text-purple-400',
-    'bg-rose-500/20 text-rose-400',
-];
 
 const TestimonialsSection = () => {
     const [testimonials, setTestimonials] = useState([]);
 
     useEffect(() => {
         const fetchTestimonials = async () => {
-            const { data, error } = await supabase
-                .from('testimonials')
-                .select('*')
-                .eq('published', true)
-                .order('order', { ascending: true });
+            try {
+                const { data, error } = await supabase
+                    .from('testimonials')
+                    .select('*')
+                    .eq('published', true)
+                    .order('order', { ascending: true });
 
-            if (error) {
-                console.error('Supabase error:', error);
-                setTestimonials([]);
-            } else {
-                setTestimonials(data.slice(0, 6));
+                if (error) {
+                    console.error('Supabase error:', error);
+                    setTestimonials([]);
+                } else if (Array.isArray(data)) {
+                    setTestimonials(data.slice(0, 6));
+                }
+            } catch (err) {
+                console.warn('Could not load testimonials:', err);
             }
         };
 
@@ -36,49 +30,57 @@ const TestimonialsSection = () => {
     if (testimonials.length === 0) return null;
 
     return (
-        <section className="py-24 bg-slate-900/50 relative border-y border-white/5">
-            <div className="max-w-7xl mx-auto px-6 md:px-12 text-center">
-                <h2 className="text-3xl md:text-5xl font-bold text-white mb-16">What Clients Say</h2>
+        <section
+            className="py-20 lg:py-28 bg-[#050505] border-t border-white/[0.08]"
+            id="testimonials"
+        >
+            <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+                <div className="max-w-2xl mb-14">
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#087BFF] mb-3">
+                        Client Feedback
+                    </p>
+                    <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight uppercase">
+                        WHAT CLIENTS SAY.
+                    </h2>
+                </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-                    {testimonials.map((t, i) => (
-                        <motion.div
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-10">
+                    {testimonials.map((t) => (
+                        <article
                             key={t.id}
-                            initial={{ opacity: 0, y: 20 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true }}
-                            transition={{ duration: 0.5, delay: i * 0.1 }}
-                            className="glass-dark p-8 rounded-2xl text-left border border-white/10 hover:border-white/20 transition-colors"
+                            className="pt-6 border-t border-white/[0.1] flex flex-col justify-between gap-6"
                         >
-                            {/* Stars */}
-                            {t.stars > 0 && (
-                                <div className="flex text-amber-400 text-sm mb-4 tracking-widest">
-                                    {'★'.repeat(Math.min(t.stars, 5))}
-                                </div>
-                            )}
+                            <div>
+                                {t.stars > 0 && (
+                                    <div
+                                        className="text-xs tracking-[0.22em] text-[#087BFF] mb-4"
+                                        aria-label={`${Math.min(t.stars, 5)} out of 5 stars`}
+                                    >
+                                        {'★'.repeat(Math.min(t.stars, 5))}
+                                    </div>
+                                )}
 
-                            {/* Review */}
-                            <p className="text-slate-300 leading-relaxed mb-6 italic">
-                                "{t.review}"
-                            </p>
+                                <p className="text-base sm:text-lg text-[#C8D5E6] leading-relaxed">
+                                    “{t.review}”
+                                </p>
+                            </div>
 
-                            {/* Client */}
-                            <div className="flex items-center gap-3">
-                                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${AVATAR_COLORS[i % AVATAR_COLORS.length]}`}>
+                            <div className="flex items-center gap-3.5">
+                                <div className="w-9 h-9 rounded-full bg-[#071426] border border-white/15 flex items-center justify-center text-xs font-bold text-white shrink-0">
                                     {t.name?.charAt(0).toUpperCase()}
                                 </div>
                                 <div>
-                                    <h4 className="text-white font-semibold text-sm">{t.name}</h4>
-                                    <span className="text-slate-500 text-xs tracking-wide">{t.role}</span>
+                                    <h3 className="text-sm font-bold text-white leading-tight">
+                                        {t.name}
+                                    </h3>
+                                    {t.role && (
+                                        <span className="text-xs text-[#8FA3BF]">{t.role}</span>
+                                    )}
                                 </div>
                             </div>
-                        </motion.div>
+                        </article>
                     ))}
                 </div>
-
-                <p className="text-slate-600 text-sm mt-10">
-                    More client feedback coming soon as we complete new projects.
-                </p>
             </div>
         </section>
     );

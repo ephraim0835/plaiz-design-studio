@@ -3,6 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import WhyPlaizSection from '../components/WhyPlaizSection';
 import SpecialtiesSection from '../components/SpecialtiesSection';
 import ProcessSection from '../components/ProcessSection';
+import TestimonialsSection from '../components/TestimonialsSection';
 import { STUDIO_INFO } from '../data/studioData';
 
 const About = () => {
@@ -23,6 +24,7 @@ const About = () => {
             <WhyPlaizSection />
             <SpecialtiesSection />
             <ProcessSection />
+            <TestimonialsSection />
 
             <section className="py-20 px-5 sm:px-8 lg:px-12">
                 <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-6 border-t border-white/[0.08] pt-12">
