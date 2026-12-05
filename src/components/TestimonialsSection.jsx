@@ -29,6 +29,8 @@ const TestimonialsSection = () => {
 
     if (testimonials.length === 0) return null;
 
+    const isSingle = testimonials.length === 1;
+
     return (
         <section
             className="py-20 lg:py-28 bg-[#050505] border-t border-white/[0.08]"
@@ -44,7 +46,13 @@ const TestimonialsSection = () => {
                     </h2>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-10">
+                <div
+                    className={
+                        isSingle
+                            ? 'max-w-3xl'
+                            : 'grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-10'
+                    }
+                >
                     {testimonials.map((t) => (
                         <article
                             key={t.id}
@@ -60,7 +68,11 @@ const TestimonialsSection = () => {
                                     </div>
                                 )}
 
-                                <p className="text-base sm:text-lg text-[#C8D5E6] leading-relaxed">
+                                <p
+                                    className={`text-[#C8D5E6] leading-relaxed ${
+                                        isSingle ? 'text-lg sm:text-xl' : 'text-base sm:text-lg'
+                                    }`}
+                                >
                                     “{t.review}”
                                 </p>
                             </div>
