@@ -605,11 +605,13 @@ const Admin = () => {
                                                 onChange={(e) => handleSetSpotlightSlot(slotIdx, e.target.value)}
                                                 className="w-full bg-[#0F172A] border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:border-plaiz outline-none"
                                             >
-                                                {projects.filter(p => p.image).map(p => (
-                                                    <option key={p.id} value={p.id}>
-                                                        [{p.category}] {p.title}
-                                                    </option>
-                                                ))}
+                                                {projects
+                                                    .filter(p => p.image && STUDIO_NICHES.has(p.category))
+                                                    .map(p => (
+                                                        <option key={p.id} value={p.id}>
+                                                            [{p.category}] {p.title}
+                                                        </option>
+                                                    ))}
                                             </select>
                                         </div>
                                     );
