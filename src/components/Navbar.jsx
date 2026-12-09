@@ -5,7 +5,6 @@ import { useLocation, useNavigate, Link } from 'react-router-dom';
 const NAV_ITEMS = [
     { label: 'Home', sectionId: 'top' },
     { label: 'Portfolio', sectionId: 'portfolio' },
-    { label: 'Services', sectionId: 'services' },
     { label: 'Process', sectionId: 'process' },
     { label: 'Contact', sectionId: 'contact' },
 ];

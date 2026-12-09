@@ -72,7 +72,6 @@ const Footer = () => {
                             {[
                                 { label: 'Home', id: 'top' },
                                 { label: 'Portfolio', id: 'portfolio' },
-                                { label: 'Services', id: 'services' },
                                 { label: 'Process', id: 'process' },
                                 { label: 'Contact', id: 'contact' },
                             ].map((item) => (

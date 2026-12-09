@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import Hero from '../components/Hero';
 import PortfolioGrid from '../components/PortfolioGrid';
-import SpecialtiesSection from '../components/SpecialtiesSection';
 import WhyPlaizSection from '../components/WhyPlaizSection';
 import ProcessSection from '../components/ProcessSection';
 import WorkingStandardsSection from '../components/WorkingStandardsSection';
@@ -29,7 +28,6 @@ const Home = () => {
                 controlledCategory={portfolioFilter}
                 onCategoryChange={(cat) => setPortfolioFilter(cat)}
             />
-            <SpecialtiesSection onSelectNiche={(category) => setPortfolioFilter(category)} />
             <WhyPlaizSection />
             <ProcessSection />
             <WorkingStandardsSection />

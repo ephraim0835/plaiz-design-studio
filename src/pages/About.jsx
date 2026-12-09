@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import WhyPlaizSection from '../components/WhyPlaizSection';
-import SpecialtiesSection from '../components/SpecialtiesSection';
 import ProcessSection from '../components/ProcessSection';
 import TestimonialsSection from '../components/TestimonialsSection';
 import { STUDIO_INFO } from '../data/studioData';
@@ -22,7 +21,6 @@ const About = () => {
             </div>
 
             <WhyPlaizSection />
-            <SpecialtiesSection />
             <ProcessSection />
             <TestimonialsSection />
 

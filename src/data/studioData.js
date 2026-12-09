@@ -16,33 +16,6 @@ export const STUDIO_INFO = {
     },
 };
 
-export const SPECIALTIES = [
-    {
-        id: 'finance',
-        index: '01',
-        category: 'Finance & Trading',
-        title: 'FINANCE & TRADING',
-        description: 'For trading educators, financial creators and market commentators.',
-        sampleImage: '/portfolio/finance-why-you-lose.jpg',
-    },
-    {
-        id: 'business',
-        index: '02',
-        category: 'Business & Entrepreneurship',
-        title: 'BUSINESS & ENTREPRENEURSHIP',
-        description: 'For founders, business educators and entrepreneurial content creators.',
-        sampleImage: '/portfolio/business-from-zero.jpg',
-    },
-    {
-        id: 'tech',
-        index: '03',
-        category: 'Technology & AI',
-        title: 'TECHNOLOGY & AI',
-        description: 'For technology reviewers, AI educators and tech-focused channels.',
-        sampleImage: '/portfolio/tech-ai-changed-it.jpg',
-    },
-];
-
 export const WHY_PLAIZ = [
     {
         number: '01',
