@@ -71,10 +71,6 @@ export const WORKING_STANDARDS = [
         detail: 'Direct discussion around titles, concepts, and revisions without agency friction.',
     },
     {
-        label: "Understanding the creator's niche",
-        detail: 'Familiarity with how Finance, Business, and Tech audiences evaluate videos.',
-    },
-    {
         label: 'Consistent design quality',
         detail: 'Cohesive execution across uploads so your channel looks deliberate and recognisable.',
     },

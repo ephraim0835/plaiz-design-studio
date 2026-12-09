@@ -1,47 +1,72 @@
 import { useState, useEffect } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { CONCEPT_PORTFOLIO } from '../data/portfolioData';
+import { CONCEPT_PORTFOLIO, STUDIO_CATEGORIES } from '../data/portfolioData';
 
-const DEFAULT_HERO_THUMBNAILS = CONCEPT_PORTFOLIO.filter((item) => item.featuredInHero).slice(0, 3);
+const FALLBACK_HERO_THUMBNAILS = CONCEPT_PORTFOLIO.filter((item) => item.featuredInHero).slice(0, 3);
 
 const Hero = () => {
-    const [heroThumbnails, setHeroThumbnails] = useState(DEFAULT_HERO_THUMBNAILS);
+    const [heroThumbnails, setHeroThumbnails] = useState([]);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         const loadSpotlight = async () => {
             try {
-                const { data: logs } = await supabase
+                const { data: logs, error: logErr } = await supabase
                     .from('security_logs')
                     .select('details')
                     .eq('type', 'hero_spotlight_config')
                     .order('id', { ascending: false })
                     .limit(1);
 
-                const spotlightIds = logs?.[0]?.details?.spotlightIds;
-                if (!Array.isArray(spotlightIds) || spotlightIds.length === 0) return;
+                const spotlightIds = !logErr ? logs?.[0]?.details?.spotlightIds : null;
 
-                const { data: rows, error } = await supabase
+                if (Array.isArray(spotlightIds) && spotlightIds.length > 0) {
+                    const { data: rows, error } = await supabase
+                        .from('portfolio')
+                        .select('id, title, category, image, images')
+                        .in('id', spotlightIds);
+
+                    if (!error && Array.isArray(rows) && rows.length > 0) {
+                        const byId = new Map(rows.map((r) => [Number(r.id), r]));
+                        const ordered = spotlightIds
+                            .map((id) => byId.get(Number(id)))
+                            .filter((item) => item && (item.image || item.images?.[0]))
+                            .map((item) => ({
+                                ...item,
+                                image: item.image || item.images?.[0],
+                            }));
+
+                        if (ordered.length > 0) {
+                            setHeroThumbnails(ordered.slice(0, 3));
+                            setLoading(false);
+                            return;
+                        }
+                    }
+                }
+
+                // Fallback to latest 3 active studio thumbnails from Supabase if spotlightIds missing
+                const { data: latestRows, error: latestErr } = await supabase
                     .from('portfolio')
                     .select('id, title, category, image, images')
-                    .in('id', spotlightIds);
+                    .in('category', [...STUDIO_CATEGORIES, 'Business'])
+                    .order('id', { ascending: false })
+                    .limit(3);
 
-                if (error || !rows || rows.length === 0) return;
-
-                const byId = new Map(rows.map((r) => [Number(r.id), r]));
-                const ordered = spotlightIds
-                    .map((id) => byId.get(Number(id)))
-                    .filter((item) => item && (item.image || item.images?.[0]))
-                    .map((item) => ({
-                        ...item,
-                        image: item.image || item.images?.[0],
-                    }));
-
-                if (ordered.length > 0) {
-                    setHeroThumbnails(ordered.slice(0, 3));
+                if (!latestErr && Array.isArray(latestRows) && latestRows.length > 0) {
+                    setHeroThumbnails(
+                        latestRows
+                            .filter((item) => item.image || item.images?.[0])
+                            .map((item) => ({ ...item, image: item.image || item.images?.[0] }))
+                    );
+                } else if (latestErr) {
+                    setHeroThumbnails(FALLBACK_HERO_THUMBNAILS);
                 }
             } catch (err) {
                 console.warn('Could not load hero spotlight from Supabase:', err);
+                setHeroThumbnails(FALLBACK_HERO_THUMBNAILS);
+            } finally {
+                setLoading(false);
             }
         };
 
@@ -107,38 +132,26 @@ const Hero = () => {
 
                     {/* Right: Large Borderless 16:9 Artwork Showcase */}
                     <div className="lg:col-span-7 space-y-4">
-                        {primaryThumb && (
-                            <button
-                                type="button"
-                                onClick={() => scrollToSection('portfolio')}
-                                className="group block w-full text-left cursor-pointer focus:outline-none"
-                            >
-                                <div className="aspect-video w-full overflow-hidden rounded-lg bg-[#071426]">
-                                    <img
-                                        src={primaryThumb.image}
-                                        alt={`${primaryThumb.title} — ${primaryThumb.category} thumbnail`}
-                                        width={1280}
-                                        height={720}
-                                        loading="eager"
-                                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-                                    />
+                        {loading ? (
+                            <>
+                                <div className="aspect-video w-full rounded-lg bg-[#071426] animate-pulse" />
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div className="aspect-video w-full rounded-lg bg-[#071426] animate-pulse" />
+                                    <div className="aspect-video w-full rounded-lg bg-[#071426] animate-pulse" />
                                 </div>
-                            </button>
-                        )}
-
-                        {secondaryThumbs.length > 0 && (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                {secondaryThumbs.map((item) => (
+                            </>
+                        ) : (
+                            <>
+                                {primaryThumb && (
                                     <button
-                                        key={item.id}
                                         type="button"
                                         onClick={() => scrollToSection('portfolio')}
                                         className="group block w-full text-left cursor-pointer focus:outline-none"
                                     >
                                         <div className="aspect-video w-full overflow-hidden rounded-lg bg-[#071426]">
                                             <img
-                                                src={item.image}
-                                                alt={`${item.title} — ${item.category} thumbnail`}
+                                                src={primaryThumb.image}
+                                                alt={`${primaryThumb.title} — ${primaryThumb.category} thumbnail`}
                                                 width={1280}
                                                 height={720}
                                                 loading="eager"
@@ -146,8 +159,32 @@ const Hero = () => {
                                             />
                                         </div>
                                     </button>
-                                ))}
-                            </div>
+                                )}
+
+                                {secondaryThumbs.length > 0 && (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        {secondaryThumbs.map((item) => (
+                                            <button
+                                                key={item.id}
+                                                type="button"
+                                                onClick={() => scrollToSection('portfolio')}
+                                                className="group block w-full text-left cursor-pointer focus:outline-none"
+                                            >
+                                                <div className="aspect-video w-full overflow-hidden rounded-lg bg-[#071426]">
+                                                    <img
+                                                        src={item.image}
+                                                        alt={`${item.title} — ${item.category} thumbnail`}
+                                                        width={1280}
+                                                        height={720}
+                                                        loading="eager"
+                                                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                                                    />
+                                                </div>
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                            </>
                         )}
                     </div>
                 </div>

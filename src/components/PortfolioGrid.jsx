@@ -63,7 +63,8 @@ const PortfolioGrid = ({ initialFilter = 'All Work', controlledCategory, onCateg
 
     const [selectedProject, setSelectedProject] = useState(null);
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
-    const [projects, setProjects] = useState(CONCEPT_PORTFOLIO);
+    const [projects, setProjects] = useState([]);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         const fetchSupabaseThumbnails = async () => {
@@ -95,18 +96,21 @@ const PortfolioGrid = ({ initialFilter = 'All Work', controlledCategory, onCateg
                         .filter((item) => allowedNiches.has(item.category))
                         .map(parseProjectRow);
 
-                    if (matched.length > 0) {
-                        const newlyAdded = matched
-                            .filter((p) => !p.isConcept || Number(p.id) > 112)
-                            .sort((a, b) => Number(b.id) - Number(a.id));
-                        const baseConcept = matched
-                            .filter((p) => p.isConcept && Number(p.id) <= 112)
-                            .sort((a, b) => Number(a.id) - Number(b.id));
-                        setProjects([...newlyAdded, ...baseConcept]);
-                    }
+                    const newlyAdded = matched
+                        .filter((p) => !p.isConcept || Number(p.id) > 112)
+                        .sort((a, b) => Number(b.id) - Number(a.id));
+                    const baseConcept = matched
+                        .filter((p) => p.isConcept && Number(p.id) <= 112)
+                        .sort((a, b) => Number(a.id) - Number(b.id));
+                    setProjects([...newlyAdded, ...baseConcept]);
+                } else {
+                    setProjects(CONCEPT_PORTFOLIO);
                 }
             } catch (err) {
                 console.warn('Could not load remote portfolio entries:', err);
+                setProjects(CONCEPT_PORTFOLIO);
+            } finally {
+                setLoading(false);
             }
         };
 
@@ -200,49 +204,60 @@ const PortfolioGrid = ({ initialFilter = 'All Work', controlledCategory, onCateg
                 </div>
 
                 {/* Large-Format 16:9 Portfolio Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-12">
-                    {filteredProjects.map((project) => (
-                        <article key={project.id} className="group">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setSelectedProject(project);
-                                    setCurrentImageIndex(0);
-                                }}
-                                className="block w-full text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#087BFF] rounded-lg"
-                            >
-                                <div className="aspect-video w-full overflow-hidden rounded-lg bg-[#071426]">
-                                    <img
-                                        src={thumbUrl(project.image)}
-                                        alt={`${project.title} — ${project.category} YouTube thumbnail`}
-                                        width={1280}
-                                        height={720}
-                                        loading="lazy"
-                                        decoding="async"
-                                        onError={(e) => {
-                                            if (project.image && e.target.src !== project.image) {
-                                                e.target.src = project.image;
-                                            }
-                                        }}
-                                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-                                    />
-                                </div>
-                            </button>
-
-                            <div className="mt-3.5 flex items-baseline justify-between gap-4">
-                                <h3 className="text-base sm:text-lg font-bold text-white tracking-tight group-hover:text-[#087BFF] transition-colors">
-                                    {project.title}
-                                </h3>
-                                <span className="text-xs text-[#8FA3BF] shrink-0">
-                                    {project.category}
-                                    {project.isConcept ? ' · Concept Study' : ''}
-                                </span>
+                {loading ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-12">
+                        {Array.from({ length: 4 }).map((_, idx) => (
+                            <div key={idx} className="space-y-3.5 animate-pulse">
+                                <div className="aspect-video w-full rounded-lg bg-[#071426]" />
+                                <div className="h-4 w-1/2 rounded bg-[#071426]" />
                             </div>
-                        </article>
-                    ))}
-                </div>
+                        ))}
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-12">
+                        {filteredProjects.map((project) => (
+                            <article key={project.id} className="group">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSelectedProject(project);
+                                        setCurrentImageIndex(0);
+                                    }}
+                                    className="block w-full text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#087BFF] rounded-lg"
+                                >
+                                    <div className="aspect-video w-full overflow-hidden rounded-lg bg-[#071426]">
+                                        <img
+                                            src={thumbUrl(project.image)}
+                                            alt={`${project.title} — ${project.category} YouTube thumbnail`}
+                                            width={1280}
+                                            height={720}
+                                            loading="lazy"
+                                            decoding="async"
+                                            onError={(e) => {
+                                                if (project.image && e.target.src !== project.image) {
+                                                    e.target.src = project.image;
+                                                }
+                                            }}
+                                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                                        />
+                                    </div>
+                                </button>
 
-                {filteredProjects.length === 0 && (
+                                <div className="mt-3.5 flex items-baseline justify-between gap-4">
+                                    <h3 className="text-base sm:text-lg font-bold text-white tracking-tight group-hover:text-[#087BFF] transition-colors">
+                                        {project.title}
+                                    </h3>
+                                    <span className="text-xs text-[#8FA3BF] shrink-0">
+                                        {project.category}
+                                        {project.isConcept ? ' · Concept Study' : ''}
+                                    </span>
+                                </div>
+                            </article>
+                        ))}
+                    </div>
+                )}
+
+                {!loading && filteredProjects.length === 0 && (
                     <div className="py-16 text-center text-[#8FA3BF] border-t border-white/[0.08]">
                         <p className="text-base text-white font-semibold mb-2">
                             No {activeFilter} thumbnails published yet.
